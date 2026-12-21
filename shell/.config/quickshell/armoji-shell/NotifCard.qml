@@ -52,7 +52,7 @@ Rectangle {
       width: 40; height: 40
       y: col.implicitHeight > height + 8 ? 0 : (body.height - height) / 2
       // per style pack: terminal square, aqua/nothing rounded square, material circle
-      radius: Math.min(Theme.n("notifImgRadius", 10), height / 2)
+      radius: Math.min(Theme.n("notifImgRadius", 10), Math.max(4, Theme.inner(card.radius, card.pad)), height / 2)
       color: "transparent"
       Image {
         anchors.fill: parent

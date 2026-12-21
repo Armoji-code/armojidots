@@ -79,6 +79,7 @@ LazyLoader {
           required property var modelData
           n: modelData
           width: list.width
+          radius: Theme.inner(panel.radius, panel.pad)   // concentric with the panel
         }
         UiLabel {
           visible: Notifs.count === 0
