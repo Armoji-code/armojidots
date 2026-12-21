@@ -332,7 +332,7 @@ Scope {
               spacing: 8
               height: 30
               Rectangle {
-                width: 30; height: 30; radius: Theme.ctl(30)
+                width: 30; height: 30; radius: width / 2
                 color: backMa.containsMouse ? Theme.chipHover : Theme.chipBg
                 opacity: sp.busy ? 0.4 : 1
                 Text { anchors.centerIn: parent; text: "󰅁"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
