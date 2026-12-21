@@ -22,7 +22,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.I3
 import Quickshell.Wayland
 
 Scope {
@@ -54,7 +53,7 @@ Scope {
   // under it redraws. Never unmapped: a remapped Qt layer window isn't drawn
   // until some input arrives.
   readonly property bool anyOpen: term.active || claude.active
-  function focusedScreen() { return Quickshell.screens.find(s => s.name === I3.focusedMonitor?.name) ?? Quickshell.screens[0] }
+  function focusedScreen() { return Quickshell.screens.find(s => s.name === Wm.focusedName) ?? Quickshell.screens[0] }
   property var target: focusedScreen()   // latched on open, so it doesn't follow focus while shown
   PanelWindow {
     id: win

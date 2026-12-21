@@ -49,6 +49,6 @@ Singleton {
   IdleMonitor {
     enabled: idl.offOn
     timeout: idl.offMin * 60
-    onIsIdleChanged: Quickshell.execDetached(["swaymsg", "output * power " + (isIdle ? "off" : "on")])
+    onIsIdleChanged: Wm.screensPower(!isIdle)
   }
 }

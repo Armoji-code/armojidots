@@ -2,12 +2,11 @@
 // The window only takes input where the cards are.
 import QtQuick
 import Quickshell
-import Quickshell.I3
 import Quickshell.Wayland
 
 PanelWindow {
   id: win
-  screen: Quickshell.screens.find(s => s.name === I3.focusedMonitor?.name) ?? Quickshell.screens[0]
+  screen: Quickshell.screens.find(s => s.name === Wm.focusedName) ?? Quickshell.screens[0]
   visible: Notifs.popups.length > 0
   WlrLayershell.namespace: "armoji-notif"
   WlrLayershell.layer: WlrLayer.Overlay

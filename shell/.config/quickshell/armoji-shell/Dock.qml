@@ -8,7 +8,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.I3
 import Quickshell.Wayland
 
 Scope {
@@ -35,8 +34,8 @@ Scope {
   // running windows from the sway tree (re-read on every reveal)
   Process {
     id: tree
-    command: ["swaymsg", "-t", "get_tree"]
-    stdout: StdioCollector { onStreamFinished: root.groups = root.parse(text) }
+    command: Wm.mango ? ["mmsg", "get", "all-clients"] : ["swaymsg", "-t", "get_tree"]
+    stdout: StdioCollector { onStreamFinished: root.groups = Wm.mango ? root.parseMango(text) : root.parse(text) }
   }
   function parse(text) {
     let t
@@ -58,6 +57,22 @@ Scope {
     const key = ws => isNaN(parseInt(ws)) ? Infinity : parseInt(ws)   // scratchpad last
     const out = Object.keys(byWs).sort((a, b) => key(a) - key(b))
       .map(ws => ({ sidebar: false, apps: byWs[ws] }))
+    if (side.length) out.push({ sidebar: true, apps: side })
+    return out
+  }
+
+  // Mango: group clients by their first tag
+  function parseMango(text) {
+    let cs
+    try { cs = JSON.parse(text).clients ?? [] } catch (e) { return [] }
+    const byTag = {}, side = []
+    for (const c of cs) {
+      if (!c.appid || c.appid.startsWith("org.armojidots")) continue
+      const w = { id: c.id, appId: c.appid, title: c.title || "" }
+      if (c.appid.startsWith("sidebar-")) side.push(w)
+      else (byTag[c.tags?.[0] ?? 0] = byTag[c.tags?.[0] ?? 0] || []).push(w)
+    }
+    const out = Object.keys(byTag).sort((a, b) => a - b).map(t => ({ sidebar: false, apps: byTag[t] }))
     if (side.length) out.push({ sidebar: true, apps: side })
     return out
   }
@@ -215,7 +230,7 @@ Scope {
                           hoverEnabled: true
                           onClicked: {
                             root.shown = false
-                            I3.dispatch("[con_id=" + app.modelData.id + "] focus")
+                            Wm.focusWindow(app.modelData.id)
                           }
                         }
                         TipHost { target: app; above: !root.top; hovered: ma.containsMouse; text: app.modelData.title || app.modelData.appId }

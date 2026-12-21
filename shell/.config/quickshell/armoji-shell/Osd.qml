@@ -6,7 +6,6 @@
 // only the focused screen's (focus follows the pointer) shows.
 import QtQuick
 import Quickshell
-import Quickshell.I3
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 
@@ -37,7 +36,7 @@ Variants {
 
     function show(k, v, m) {
       if (!ready) return
-      if (modelData.name !== I3.focusedMonitor?.name) { shown = false; return }
+      if (modelData.name !== Wm.focusedName) { shown = false; return }
       kind = k; value = Math.max(0, Math.min(100, v)); muted = m
       shown = true
       hideT.restart()

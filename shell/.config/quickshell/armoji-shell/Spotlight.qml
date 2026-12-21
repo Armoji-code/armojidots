@@ -13,7 +13,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.I3
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "Commands.js" as Cmd
@@ -156,7 +155,7 @@ Scope {
 
     PanelWindow {
       id: win
-      screen: Quickshell.screens.find(s => s.name === I3.focusedMonitor?.name) ?? Quickshell.screens[0]
+      screen: Quickshell.screens.find(s => s.name === Wm.focusedName) ?? Quickshell.screens[0]
       WlrLayershell.namespace: "spotlight-search"
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive

@@ -14,7 +14,7 @@ Item {
   readonly property var acts: [
     ["Lock", "system-lock-screen", "~/.config/sway/scripts/lock.sh", false],
     ["Suspend", "system-suspend", "systemctl suspend", false],
-    ["Logout", "system-log-out", "swaymsg exit", true],
+    ["Logout", "system-log-out", Wm.logoutCmd, true],
     ["Reboot", "system-reboot", "systemctl reboot", true],
     ["Shutdown", "system-shutdown", "systemctl poweroff", true],
   ]

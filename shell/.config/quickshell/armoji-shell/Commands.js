@@ -37,7 +37,7 @@ function paths(ctx) {
 function power(arg) {
   const a = arg.trim().toLowerCase()
   return [["Lock", "system-lock-screen", "~/.config/sway/scripts/lock.sh"],
-          ["Logout", "system-log-out", "swaymsg exit"],
+          ["Logout", "system-log-out", "[ \"$XDG_CURRENT_DESKTOP\" = mango ] && mmsg dispatch quit || swaymsg exit"],
           ["Suspend", "system-suspend", "systemctl suspend"],
           ["Reboot", "system-reboot", "systemctl reboot"],
           ["Shutdown", "system-shutdown", "systemctl poweroff"]]

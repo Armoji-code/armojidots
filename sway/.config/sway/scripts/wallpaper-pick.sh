@@ -10,7 +10,7 @@ pick="$1"
 mkdir -p "$(dirname "$LINK")"
 ln -sf "$pick" "$LINK"
 pkill -x swaybg
-swaymsg exec "swaybg -i '$LINK' -m fill"
+setsid -f swaybg -i "$LINK" -m fill >/dev/null 2>&1
 
 # the wallpaper-driven palette follows the new wallpaper
 if [ "$(cat "$HOME/.local/state/armojidots/theme" 2>/dev/null)" = "wallpaper" ]; then

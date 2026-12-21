@@ -19,9 +19,15 @@ Item {
   readonly property bool vert: BarConfig.vertical
   implicitWidth: vert ? Theme.chipHeight : Math.max(0, bgRow.implicitWidth - Theme.spacing)
 
-  readonly property var wss: I3.workspaces.values
-    .filter(w => w.monitor?.name === wsr.output)
-    .sort((a, b) => a.number - b.number)
+  readonly property var wss: Wm.mango
+    // Mango tags in use (or shown), shaped like sway workspaces
+    ? ((Wm.monitors.find(m => m.name === wsr.output)?.tags) ?? [])
+        .filter(t => t.is_active || t.client_count > 0 || t.is_urgent)
+        .map(t => ({ name: String(t.index), active: t.is_active, urgent: t.is_urgent,
+                     activate: () => Quickshell.execDetached(["mmsg", "dispatch", "view," + t.index + ",0"]) }))
+    : I3.workspaces.values
+        .filter(w => w.monitor?.name === wsr.output)
+        .sort((a, b) => a.number - b.number)
   readonly property string activeName: wss.find(w => w.active)?.name ?? ""
   function ws(name) { return wss.find(w => w.name === name) ?? null }
   function label(name) {

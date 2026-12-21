@@ -2,7 +2,6 @@
 // clear all. Esc or a click outside closes it.
 import QtQuick
 import Quickshell
-import Quickshell.I3
 import Quickshell.Wayland
 
 LazyLoader {
@@ -10,7 +9,7 @@ LazyLoader {
 
   PanelWindow {
     id: win
-    screen: Quickshell.screens.find(s => s.name === I3.focusedMonitor?.name) ?? Quickshell.screens[0]
+    screen: Quickshell.screens.find(s => s.name === Wm.focusedName) ?? Quickshell.screens[0]
     WlrLayershell.namespace: "armoji-notif-center"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
