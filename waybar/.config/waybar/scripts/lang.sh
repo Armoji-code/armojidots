@@ -11,7 +11,8 @@
 
 case "$1" in
   toggle)
-    swaymsg input type:keyboard xkb_switch_layout next >/dev/null
+    if [ "$XDG_CURRENT_DESKTOP" = mango ]; then mmsg dispatch switch_keyboard_layout >/dev/null
+    else swaymsg input type:keyboard xkb_switch_layout next >/dev/null; fi
     ;;
   watch|"")
     # one python process does it all, exec'd so its parent is the shell (qs):
@@ -33,16 +34,22 @@ def label(name):
 def emit(name):
     print(json.dumps({"text": "\U000f030c " + label(name), "tooltip": name}), flush=True)
 
+# MangoWM: `mmsg watch keyboardlayout` streams {"layout": name}, current one first
+mango = os.environ.get("XDG_CURRENT_DESKTOP") == "mango"
+
 # sway reports several "keyboard" devices (the real one plus virtual
 # power/sleep/video-bus buttons) sharing one xkb config: follow the first
-inputs = json.loads(subprocess.run(["swaymsg", "-t", "get_inputs"], capture_output=True, text=True).stdout or "[]")
-kb = next((i for i in inputs if i.get("type") == "keyboard" and "xkb_active_layout_name" in i), None)
-if kb is None: sys.exit(0)
-target = kb["identifier"]
-emit(kb.get("xkb_active_layout_name", ""))
+if not mango:
+    inputs = json.loads(subprocess.run(["swaymsg", "-t", "get_inputs"], capture_output=True, text=True).stdout or "[]")
+    kb = next((i for i in inputs if i.get("type") == "keyboard" and "xkb_active_layout_name" in i), None)
+    if kb is None: sys.exit(0)
+    target = kb["identifier"]
+    emit(kb.get("xkb_active_layout_name", ""))
+last = None
 
 parent = os.getppid()
-sub = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["input"]'], stdout=subprocess.PIPE, text=True,
+cmd = ["mmsg", "watch", "keyboardlayout"] if mango else ["swaymsg", "-t", "subscribe", "-m", '["input"]']
+sub = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True,
                        preexec_fn=die_with_us)
 try:
     while True:
@@ -53,11 +60,18 @@ try:
         if not line: break                        # sway is gone
         try: e = json.loads(line)
         except ValueError: continue
-        i = e.get("input", {})
-        if e.get("change") != "xkb_layout" or i.get("identifier") != target: continue
-        name = i.get("xkb_active_layout_name", "")
-        if not name: continue
-        emit(name)
+        if mango:
+            name = e.get("layout", "")
+            if not name or name == last: continue
+            first, last = last is None, name
+            emit(name)
+            if first: continue                    # current layout, not a switch
+        else:
+            i = e.get("input", {})
+            if e.get("change") != "xkb_layout" or i.get("identifier") != target: continue
+            name = i.get("xkb_active_layout_name", "")
+            if not name: continue
+            emit(name)
         subprocess.Popen([sys.argv[1], "-t", "1500", "-h", "string:x-canonical-private-synchronous:lang",
                           "\U000f030c Keyboard layout", "Switched to " + name])
 except BrokenPipeError:
