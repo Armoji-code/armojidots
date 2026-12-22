@@ -52,30 +52,30 @@ LazyLoader {
         Row {
           anchors { right: parent.right; verticalCenter: parent.verticalCenter }
           spacing: 10
-          UiLabel { anchors.verticalCenter: parent.verticalCenter; dim: true; head: true; text: "Do not disturb" }
-          UiToggle {
+          // icon buttons: round = do not disturb (bell-off, lit while on), rounded square = clear
+          Rectangle {
+            id: dndBtn
+            width: 28; height: 28; radius: 14
             anchors.verticalCenter: parent.verticalCenter
-            checked: Notifs.dnd
-            onToggled: on => Notifs.setDnd(on)
+            color: Notifs.dnd ? Qt.alpha(Theme.accent, dndMa.containsMouse ? 0.42 : 0.3)
+                 : dndMa.containsMouse ? Theme.chipHover : Theme.chipBg
+            border.width: Notifs.dnd ? 1 : Theme.line("spBorder")
+            border.color: Notifs.dnd ? Qt.alpha(Theme.accent, 0.5) : Theme.col("spBorder", "transparent")
+            Text { anchors.centerIn: parent; text: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font Propo"; font.pixelSize: 15 }
+            MouseArea { id: dndMa; anchors.fill: parent; hoverEnabled: true; onClicked: Notifs.setDnd(!Notifs.dnd) }
+            TipHost { target: dndBtn; hovered: dndMa.containsMouse; text: Notifs.dnd ? "Do not disturb: on" : "Do not disturb: off" }
           }
-          UiButton {
+          Rectangle {
+            id: clrBtn
+            width: 28; height: 28; radius: Theme.ctl(28)
             anchors.verticalCenter: parent.verticalCenter
-            visible: !clearText.visible
-            height: 28
-            text: "Clear"
-            enabled: Notifs.count > 0
-            onClicked: Notifs.clear()
-          }
-          // caps packs (Nothing OS): a plain mono CAPS text button instead of a pill
-          UiLabel {
-            id: clearText
-            anchors.verticalCenter: parent.verticalCenter
-            visible: caps
-            head: true
-            color: clearMa.containsMouse ? Theme.fg : Theme.muted
             opacity: Notifs.count > 0 ? 1 : 0.4
-            text: "Clear"
-            MouseArea { id: clearMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; enabled: Notifs.count > 0; onClicked: Notifs.clear() }
+            color: clearMa.containsMouse ? Theme.chipHover : Theme.chipBg
+            border.width: Theme.line("spBorder")
+            border.color: Theme.col("spBorder", "transparent")
+            Text { anchors.centerIn: parent; text: "\u{f0a7a}"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font Propo"; font.pixelSize: 15 }
+            MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; enabled: Notifs.count > 0; onClicked: Notifs.clear() }
+            TipHost { target: clrBtn; hovered: clearMa.containsMouse; text: "Clear all" }
           }
         }
       }
