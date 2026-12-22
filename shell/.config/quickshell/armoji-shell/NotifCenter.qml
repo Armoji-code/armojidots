@@ -44,14 +44,15 @@ LazyLoader {
           anchors.verticalCenter: parent.verticalCenter
           text: "Notifications"
           color: Theme.fg
-          font.family: Theme.n("spTitleFont", Theme.font)
+          // same face as Spotlight's page titles (dot-matrix on Nothing OS)
+          font.family: Theme.n("spPageTitleFont", Theme.n("spTitleFont", Theme.font))
           font.pixelSize: 16
           font.weight: Font.Medium
         }
         Row {
           anchors { right: parent.right; verticalCenter: parent.verticalCenter }
           spacing: 10
-          UiLabel { anchors.verticalCenter: parent.verticalCenter; dim: true; text: "Do not disturb" }
+          UiLabel { anchors.verticalCenter: parent.verticalCenter; dim: true; head: true; text: "Do not disturb" }
           UiToggle {
             anchors.verticalCenter: parent.verticalCenter
             checked: Notifs.dnd
@@ -59,10 +60,22 @@ LazyLoader {
           }
           UiButton {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !clearText.visible
             height: 28
             text: "Clear"
             enabled: Notifs.count > 0
             onClicked: Notifs.clear()
+          }
+          // caps packs (Nothing OS): a plain mono CAPS text button instead of a pill
+          UiLabel {
+            id: clearText
+            anchors.verticalCenter: parent.verticalCenter
+            visible: caps
+            head: true
+            color: clearMa.containsMouse ? Theme.fg : Theme.muted
+            opacity: Notifs.count > 0 ? 1 : 0.4
+            text: "Clear"
+            MouseArea { id: clearMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; enabled: Notifs.count > 0; onClicked: Notifs.clear() }
           }
         }
       }
