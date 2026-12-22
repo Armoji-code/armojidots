@@ -98,8 +98,15 @@ Item {
             }
           }
         }
+        // cava only while something plays (it records the audio output nonstop).
+        // Through a timer: players flicker between states on start and track
+        // changes, and a restart during the old process's exit gets lost.
+        readonly property bool want: m.player?.isPlaying ?? false
+        onWantChanged: sync.restart()
+        Timer { id: sync; interval: 400; running: true; onTriggered: cavaProc.running = cava.want }
         Process {
-          running: true
+          id: cavaProc
+          onExited: { cava.levels = Array(10).fill(0); sync.restart() }
           command: ["setpriv", "--pdeathsig", "TERM", Quickshell.env("HOME") + "/.config/waybar/scripts/media.sh", "cava"]
           stdout: SplitParser {
             onRead: data => cava.levels = Array.from(data).map(ch => Math.max(0, "▁▂▃▄▅▆▇█".indexOf(ch)))

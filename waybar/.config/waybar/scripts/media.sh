@@ -128,7 +128,7 @@ im.save(out)
     # left the module permanently blank for the rest of the session. Loop it
     # so a dead cava (for any reason — that race, an audio server restart,
     # a suspend/resume hiccup) just gets relaunched instead of staying dead.
-    cfg=$(mktemp)
+    cfg="$CACHE/cava.conf"   # fixed name: a killed script can't clean up a temp file
     printf '[general]\nframerate=30\nbars=10\nsensitivity=120\n[output]\nmethod=raw\nraw_target=/dev/stdout\ndata_format=ascii\nascii_max_range=7\n[input]\nmethod=pulse\nsource=auto\n' > "$cfg"
     while :; do
       cava -p "$cfg" | python3 -u -c '
@@ -137,7 +137,9 @@ bars = "▁▂▃▄▅▆▇█"
 for line in sys.stdin:
     vals = [v for v in line.strip().strip(";").split(";") if v != ""]
     print("".join(bars[min(int(v), 7)] for v in vals), flush=True)
-' || exit 0   # reader (bar) gone: python died on a broken pipe, stop respawning
+' &
+      # in the background + wait: sh only runs its TERM trap between commands
+      wait $! || exit 0   # reader (bar) gone: python died on a broken pipe, stop respawning
       sleep 2
     done
     ;;
