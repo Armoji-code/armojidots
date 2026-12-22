@@ -1,8 +1,10 @@
 // ── armojidots · dock ───────────────────────────────────────────────
-// macOS-style autohide dock of running windows. A 3px hotspot strip at the
+// Autohide dock of running windows. A 3px hotspot strip at the
 // bottom edge (top when the bar is at the bottom) reveals it; it hides 1s after the pointer leaves. Windows are
 // grouped per workspace into sub-pills, sidebars (app_id sidebar-*) get their
 // own pill after a divider. Click focuses the window (sway jumps to it).
+// Packs with iconPlate: round greyscale plates, a dot-matrix workspace number
+// instead of sub-pills, and an accent dot under the focused window.
 // One hotspot+dock pair per screen, only the revealed screen's dock shows.
 // Both surfaces stay mapped; the dock is click-through while hidden.
 import QtQuick
@@ -25,7 +27,7 @@ Scope {
 
   property bool shown: false
   property string on: ""                       // screen the dock is revealed on
-  property var groups: []                      // [{ sidebar, apps: [{id, appId, title}] }]
+  property var groups: []                      // [{ sidebar, ws, apps: [{id, appId, title, focused}] }]
 
   function reveal(screen) { hideT.stop(); if (!shown) { on = screen; tree.running = true; shown = true } }
   function armHide() { hideT.restart() }
@@ -47,7 +49,7 @@ Scope {
       const leaf = !(n.nodes?.length || n.floating_nodes?.length)
       if (name && (n.type === "con" || n.type === "floating_con") && leaf
           && !name.startsWith("org.armojidots")) {
-        const w = { id: n.id, appId: name, title: n.name || "" }
+        const w = { id: n.id, appId: name, title: n.name || "", focused: !!n.focused }
         if (name.startsWith("sidebar-")) side.push(w)
         else (byWs[ws] = byWs[ws] || []).push(w)
       }
@@ -56,7 +58,7 @@ Scope {
     walk(t, null)
     const key = ws => isNaN(parseInt(ws)) ? Infinity : parseInt(ws)   // scratchpad last
     const out = Object.keys(byWs).sort((a, b) => key(a) - key(b))
-      .map(ws => ({ sidebar: false, apps: byWs[ws] }))
+      .map(ws => ({ sidebar: false, ws: ws, apps: byWs[ws] }))
     if (side.length) out.push({ sidebar: true, apps: side })
     return out
   }
@@ -68,11 +70,11 @@ Scope {
     const byTag = {}, side = []
     for (const c of cs) {
       if (!c.appid || c.appid.startsWith("org.armojidots")) continue
-      const w = { id: c.id, appId: c.appid, title: c.title || "" }
+      const w = { id: c.id, appId: c.appid, title: c.title || "", focused: !!c.is_focused }
       if (c.appid.startsWith("sidebar-")) side.push(w)
       else (byTag[c.tags?.[0] ?? 0] = byTag[c.tags?.[0] ?? 0] || []).push(w)
     }
-    const out = Object.keys(byTag).sort((a, b) => a - b).map(t => ({ sidebar: false, apps: byTag[t] }))
+    const out = Object.keys(byTag).sort((a, b) => a - b).map(t => ({ sidebar: false, ws: t, apps: byTag[t] }))
     if (side.length) out.push({ sidebar: true, apps: side })
     return out
   }
@@ -177,6 +179,19 @@ Scope {
                   color: Theme.col("dockSep", "#40ffffff")
                 }
 
+                Text {        // workspace number; bright where the focus is
+                  visible: Theme.iconPlate && !grp.modelData.sidebar
+                  height: root.icon + 2 * (root.appPad + root.wsPadY)
+                  anchors.bottom: root.top ? undefined : parent.bottom
+                  anchors.top: root.top ? parent.top : undefined
+                  verticalAlignment: Text.AlignVCenter
+                  leftPadding: grp.index > 0 ? 8 : 4
+                  text: isNaN(parseInt(grp.modelData.ws)) ? "–" : parseInt(grp.modelData.ws)
+                  color: grp.modelData.apps.some(a => a.focused) ? Theme.fg : Theme.muted
+                  font.family: Theme.n("numFont", Theme.font)
+                  font.pixelSize: 22
+                }
+
                 Rectangle {   // per-workspace sub-pill (stays at rest height; icons rise out)
                   id: sub
                   anchors.bottom: root.top ? undefined : parent.bottom
@@ -214,13 +229,31 @@ Scope {
                         color: ma.containsMouse ? Qt.alpha(Theme.accent, Theme.n("dockAppHoverAlpha", 0.22)) : "transparent"
                         Behavior on color { ColorAnimation { duration: 120 } }
 
+                        Loader {
+                          anchors.centerIn: parent
+                          active: Theme.iconPlate
+                          sourceComponent: IconPlate {
+                            source: root.iconFor(app.modelData.appId)
+                            size: app.size
+                            peak: root.icon * root.magMax
+                            lit: ma.containsMouse
+                          }
+                        }
+                        Rectangle {   // focused window
+                          visible: Theme.iconPlate && app.modelData.focused
+                          anchors.horizontalCenter: parent.horizontalCenter
+                          y: root.top ? -height - 2 : parent.height + 2
+                          width: 4; height: 4; radius: 2
+                          color: Theme.accent
+                        }
                         Image {
+                          visible: !Theme.iconPlate
                           anchors.centerIn: parent
                           width: app.size; height: app.size
                           // decode once at peak size, then just scale (themes ship
                           // different artwork per size, so re-lookups swapped icons)
                           sourceSize: Qt.size(root.icon * root.magMax * 2, root.icon * root.magMax * 2)
-                          source: root.iconFor(app.modelData.appId)
+                          source: Theme.iconPlate ? "" : root.iconFor(app.modelData.appId)
                           smooth: true
                           mipmap: true
                         }

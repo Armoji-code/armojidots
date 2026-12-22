@@ -12,31 +12,44 @@ Rectangle {
   property bool on: false
   property bool cursor: false
   property real ic: 30
+  property bool plate: false          // app icon on a round plate
+  property bool hero: false           // the top hit: larger title
+  property bool number: false         // title in the pack's number font (calc)
+  // packs with spCursorDot mark the keyboard cursor with a dot, no outline
+  readonly property bool dotted: Theme.n("spCursorDot", false)
+  // compact plates sit centred under the top hit's larger one
+  readonly property real inset: plate && !hero ? 9 : 0
   signal clicked()
   height: ic + 16
   radius: Theme.cardRadius
   readonly property bool sel: on
   color: sel ? Theme.selBg : cursor || ma.containsMouse ? Theme.chipHover : "transparent"
   border.width: 1
-  border.color: sel || cursor ? Theme.selBorder : "transparent"
+  border.color: sel || cursor && !dotted ? Theme.selBorder : "transparent"
   Behavior on color { ColorAnimation { duration: 140 } }
   UiIcon {
     id: rowIcon
-    x: 12
+    x: 12 + row.inset
     anchors.verticalCenter: parent.verticalCenter
-    name: row.icon
+    name: row.plate ? "" : row.icon
+    visible: !row.plate
     size: row.ic
     color: row.sel ? Theme.selFg : Theme.fg
   }
+  Loader {
+    active: row.plate
+    anchors.fill: rowIcon
+    sourceComponent: IconPlate { source: rowIcon.pathOf(row.icon); size: row.ic; lit: true }
+  }
   Column {
-    anchors { left: rowIcon.right; leftMargin: 12; right: badgeText.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+    anchors { left: rowIcon.right; leftMargin: 12 + row.inset; right: badgeText.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
     Text {
       width: parent.width
       elide: Text.ElideRight
       text: row.title
       color: row.sel ? Theme.selFg : Theme.fg
-      font.family: Theme.n("spTitleFont", Theme.font)
-      font.pixelSize: Theme.n("spTitleSize", 15)
+      font.family: row.number ? Theme.n("numFont", Theme.font) : Theme.n("spTitleFont", Theme.font)
+      font.pixelSize: row.number ? 30 : row.hero ? 20 : Theme.n("spTitleSize", 15)
     }
     Text {
       visible: text !== ""
@@ -48,6 +61,12 @@ Rectangle {
       font.pixelSize: Theme.n("spSubSize", 12)
       font.letterSpacing: Theme.ls(Theme.n("spSubSize", 12), "spSubSpacing")
     }
+  }
+  Rectangle {
+    visible: row.dotted && row.cursor
+    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+    width: 6; height: 6; radius: 3
+    color: Theme.accent
   }
   Text {
     id: badgeText

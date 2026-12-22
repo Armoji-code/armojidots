@@ -61,6 +61,17 @@ Item {
     }
 
     Column {
+      visible: Theme.iconPlate
+      spacing: 10
+      UiLabel { head: true; text: "App icons in the app grid and dock" }
+      UiSegment {
+        options: ["Greyscale", "Color"]
+        current: Theme.colorIcons ? 1 : 0
+        onPicked: i => Theme.setColorIcons(i === 1)
+      }
+    }
+
+    Column {
       visible: pg.active === pg.slot
       width: parent.width
       spacing: 10

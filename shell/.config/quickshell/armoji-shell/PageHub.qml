@@ -9,8 +9,9 @@ import Quickshell.Services.Pipewire
 Item {
   id: hub
   required property var host
-  implicitWidth: grid.implicitWidth
-  implicitHeight: grid.implicitHeight
+  readonly property bool quick: Theme.n("quickTiles", false)
+  implicitWidth: quick ? quickL.width : grid.implicitWidth
+  implicitHeight: quick ? quickL.height : grid.implicitHeight
   readonly property var net: Networking.devices.values.find(d => d.type === DeviceType.Wifi)
     ?.networks.values.find(n => n.connected) ?? null
   readonly property var ad: Bluetooth.defaultAdapter
@@ -33,8 +34,11 @@ Item {
     ["audio", "audio-volume-high", !sink ? "No output" : sink.audio?.muted ? "Muted" : Math.round((sink.audio?.volume ?? 0) * 100) + "% · " + (sink.description || sink.name)],
   ]
 
+  Loader { id: quickL; readonly property var src: hub; active: hub.quick; sourceComponent: quickC }
+  Component { id: quickC; QuickTiles { hub: quickL.src } }
   Grid {
     id: grid
+    visible: !hub.quick
     columns: 5
     spacing: 10
     Repeater {

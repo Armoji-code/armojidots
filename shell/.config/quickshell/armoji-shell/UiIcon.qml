@@ -15,6 +15,13 @@ Item {
   implicitHeight: size
   readonly property string glyph: Glyphs.of(name) || Glyphs.of(fallback)
 
+  // iconPath(name, true) is "" when the theme lacks it (the string-fallback
+  // form renders Qt's magenta "missing" pattern)
+  function pathOf(n) {
+    return n.startsWith("/") ? "file://" + n
+         : Quickshell.iconPath(n, true) || Quickshell.iconPath("application-x-executable", true)
+  }
+
   Text {
     visible: ui.glyph !== ""
     anchors.centerIn: parent
@@ -29,9 +36,6 @@ Item {
     sourceSize: Qt.size(ui.size * 2, ui.size * 2)
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
-    // iconPath(name, true) is "" when the theme lacks it (the string-fallback
-    // form renders Qt's magenta "missing" pattern)
-    source: ui.glyph !== "" ? "" : ui.name.startsWith("/") ? "file://" + ui.name
-          : Quickshell.iconPath(ui.name, true) || Quickshell.iconPath("application-x-executable", true)
+    source: ui.glyph !== "" || ui.name === "" ? "" : ui.pathOf(ui.name)
   }
 }

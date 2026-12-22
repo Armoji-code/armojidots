@@ -209,6 +209,7 @@ Scope {
           clip: true
           Text {
             visible: !input.text
+            x: 5                     // clear of the caret
             text: sp.page !== "" ? sp.pageTitle : "Search"
 
             color: Theme.muted
@@ -250,7 +251,7 @@ Scope {
         readonly property real target: sp.page !== "" ? header.height + 10 + pageLoader.height + 2 * pad
           : sp.items.length === 0 ? 0
           : sp.mode === "grid" ? gridView.implicitHeight + 2 * pad
-          : Math.min(list.contentHeight, 360) + 2 * pad
+          : Math.min(list.contentHeight, 380) + 2 * pad
         x: Math.round((parent.width - width) / 2)
         y: search.y + sp.searchH + 12 - (1 - win.t) * 10
         width: sp.page !== "" ? Math.max(sp.w, pageLoader.width + 2 * pad) : sp.w
@@ -287,18 +288,31 @@ Scope {
                 required property int index
                 readonly property bool on: sp.sel === index
                 width: (sp.w - 2 * panel.pad - (sp.cols - 1) * gridView.spacing) / sp.cols
-                height: 44 + 6 + 16 + 20
+                height: Theme.iconPlate ? 104 : 44 + 6 + 16 + 20
                 radius: Theme.cardRadius
-                color: on || cellMa.containsMouse ? Theme.chipHover : Theme.col("spCellBg", "transparent")
+                color: Theme.iconPlate ? "transparent" : on || cellMa.containsMouse ? Theme.chipHover : Theme.col("spCellBg", "transparent")
                 border.width: 1
-                border.color: on ? Theme.selBorder : "transparent"
+                border.color: on && !Theme.iconPlate ? Theme.selBorder : "transparent"
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Column {
                   anchors.centerIn: parent
-                  spacing: 6
-                  UiIcon {
+                  spacing: Theme.iconPlate ? 10 : 6
+                  Loader {
+                    active: Theme.iconPlate
+                    visible: active
                     anchors.horizontalCenter: parent.horizontalCenter
-                    name: cell.modelData.icon
+                    sourceComponent: IconPlate {
+                      source: cellIcon.pathOf(cell.modelData.icon)
+                      size: 58
+                      lit: cell.on || cellMa.containsMouse
+                      ring: cell.on
+                    }
+                  }
+                  UiIcon {
+                    id: cellIcon
+                    visible: !Theme.iconPlate
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: Theme.iconPlate ? "" : cell.modelData.icon
                     size: 44
                   }
                   Text {
@@ -388,7 +402,11 @@ Scope {
               required property int index
               width: ListView.view.width
               cursor: sp.sel === index
-              ic: modelData.iconPx || 30
+              // plates: the top hit is larger, the rest compact
+              hero: Theme.iconPlate && index === 0
+              plate: Theme.iconPlate && modelData.kind === "launch"
+              number: hero && modelData.kind === "calc"
+              ic: modelData.iconPx || (hero ? 46 : Theme.iconPlate ? 28 : 30)
               icon: modelData.icon
               title: modelData.text
               sub: modelData.subtext

@@ -68,6 +68,18 @@ Singleton {
   // radius of cards/rows inside the Spotlight box (concentric with it)
   readonly property real cardRadius: inner(n("spContentRadius", 16), n("spContentPad", 10))
 
+  // round app-icon plates, and whether their icons are greyscale at rest
+  // (user choice in Customize › Icons, kept in ~/.local/state/armojidots)
+  readonly property bool iconPlate: n("iconPlate", false)
+  property bool colorIcons: false
+  readonly property bool monoIcons: iconPlate && !colorIcons
+  readonly property string iconFile: Quickshell.env("HOME") + "/.local/state/armojidots/app-icon-color"
+  function setColorIcons(on) {
+    colorIcons = on
+    Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$1" > "$0"', iconFile, on ? "1" : "0"])
+  }
+  FileView { path: t.iconFile; printErrors: false; onLoaded: t.colorIcons = text().trim() === "1" }
+
   // one knob for every animation in the bar
   readonly property int animMs: 220
 

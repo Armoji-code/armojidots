@@ -7,7 +7,7 @@ import Quickshell.Services.Pipewire
 Item {
   id: pg
   required property var host
-  implicitWidth: 680
+  implicitWidth: Theme.n("quickTiles", false) ? 620 : 680      // 620: the box keeps its width
   implicitHeight: Math.min(480, col.implicitHeight)
 
   readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio)
