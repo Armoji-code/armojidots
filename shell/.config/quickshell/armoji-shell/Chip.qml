@@ -29,9 +29,11 @@ Rectangle {
 
   implicitHeight: vert ? Math.max(Theme.chipHeight, vcol.implicitHeight + 10) : Theme.chipHeight
   implicitWidth: vert ? Theme.chipHeight : Math.max(round ? implicitHeight : 0, label.implicitWidth + 2 * pad)
-  // the bar group's corners follow this one, not the pressed shape
-  readonly property real edgeRadius: round ? Math.min(width, height) / 2 : Math.min(Theme.chipRadius, Math.min(width, height) / 2)
-  radius: Theme.morph(edgeRadius, mouse.pressed)
+  // the pill this sits at the end of follows along (Group.qml), or the squarer
+  // pressed corners would poke out of its round end
+  readonly property real edgeRadius: radius
+  readonly property real restRadius: round ? Math.min(width, height) / 2 : Math.min(Theme.chipRadius, Math.min(width, height) / 2)
+  radius: Theme.morph(restRadius, mouse.pressed)
   color: hoverable && mouse.containsMouse ? Theme.chipHover : bg
   clip: true
 
