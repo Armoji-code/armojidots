@@ -43,7 +43,7 @@ PopupWindow {
     radius: Math.min(Theme.n("tipRadius", Theme.chipRadius + 6), 14)
     color: Qt.alpha(Theme.bg, 0.94)
     border.width: Theme.border.a > 0 ? 1 : 0
-    border.color: Theme.border
+    border.color: Theme.rim(color, Theme.border)
     Text {
       id: label
       anchors.centerIn: parent

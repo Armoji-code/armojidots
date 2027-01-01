@@ -83,7 +83,7 @@ Variants {
           bottomRightRadius: endR2
           color: bar.flat ? Qt.alpha(Theme.c.bg ?? "#121212", Math.max(0.85, Theme.c.bgAlpha ?? 0.55)) : Theme.bg
           border.width: bar.flat ? 0 : Theme.line("border")
-          border.color: Theme.border
+          border.color: Theme.rim(color, Theme.border)
           // taskbar: one hairline on the side facing the windows
           Rectangle {
             visible: bar.flat

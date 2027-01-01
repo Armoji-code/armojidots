@@ -35,6 +35,9 @@ Singleton {
   // 1px outline if the pack sets a visible border color for `key`
   // (pack values are strings, so `.a` on them would be undefined)
   function line(key) { const v = s[key]; return v && v !== "transparent" ? 1 : 0 }
+  // outline of a see-through surface, laid over its fill: Qt leaves the fill out
+  // under a border, so a faint one shows as a separate jagged ring
+  function rim(fill, line) { return Qt.tint(fill, line) }
   // pack letter-spacing is in em, Qt wants px
   function ls(px, key) { return (s[key ?? "letterSpacing"] ?? 0) * px }
 

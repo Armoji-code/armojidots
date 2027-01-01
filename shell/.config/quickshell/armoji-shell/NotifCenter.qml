@@ -36,7 +36,7 @@ LazyLoader {
       radius: Theme.n("spContentRadius", 16) + 4
       color: Theme.col("spBg", "bgPop")
       border.width: Theme.line("spBorder")
-      border.color: Theme.col("spBorder", "transparent")
+      border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
       focus: true
       Keys.onEscapePressed: Notifs.centerOpen = false
       MouseArea { anchors.fill: parent }   // swallow clicks

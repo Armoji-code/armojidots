@@ -18,7 +18,7 @@ Rectangle {
   radius: Theme.inner(Theme.n("spContentRadius", 16) + 4, Theme.n("spContentPad", 10) + 4)
   color: popup ? Theme.col("spBg", "bgPop") : ma.containsMouse ? Theme.chipHover : Theme.chipBg
   border.width: critical ? 1 : popup ? Theme.line("spBorder") : 0
-  border.color: critical ? Qt.alpha("#e06c75", 0.7) : Theme.col("spBorder", "transparent")
+  border.color: critical ? Qt.alpha("#e06c75", 0.7) : Theme.rim(color, Theme.col("spBorder", "transparent"))
   Behavior on color { Tint {} }
 
   // keeps the notification's data while the card animates out

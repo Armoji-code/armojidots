@@ -46,7 +46,7 @@ PopupWindow {
     radius: rowR > 0 ? rowR + 6 : 0
     color: Qt.alpha(Theme.c.bg ?? "#121212", 0.96)
     border.width: 1
-    border.color: Theme.line("spBorder") ? Theme.col("spBorder", "transparent") : Theme.chipHover
+    border.color: Theme.rim(color, Theme.line("spBorder") ? Theme.col("spBorder", "transparent") : Theme.chipHover)
 
     Flickable {   // long menus scroll
       anchors { fill: parent; margins: 6 }

@@ -40,7 +40,7 @@ Rectangle {
   bottomRightRadius: vert ? bottomLeftRadius : topRightRadius
   color: plain ? "transparent" : Theme.bg
   border.width: plain ? 0 : Theme.line("border")
-  border.color: Theme.border
+  border.color: Theme.rim(color, Theme.border)
 
   Rectangle {   // empty zone while editing: a dashed-looking drop slot
     visible: BarConfig.editing && g.empty
