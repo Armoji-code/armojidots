@@ -25,9 +25,10 @@ Scope {
 
   function show() {
     if (sl.locked) return
-    if (Idle.password) { buffer = ""; state = ""; sl.locked = true; open = false; finger.listen() }
+    if (Idle.password) lockNow()
     else open = true
   }
+  function lockNow() { buffer = ""; state = ""; sl.locked = true; open = false; finger.listen(); mark(true) }
   function close() { open = false }
   function type(t) { buffer = t; state = ""; forgetT.restart() }
   function submit() {
@@ -36,7 +37,8 @@ Scope {
     pam.start()
   }
   function fail(what) { why = what ?? "Wrong password"; buffer = ""; state = "wrong"; fails++; forgetT.restart() }
-  function unlock() { buffer = ""; state = ""; sl.locked = false; finger.stop() }
+  function unlock() { buffer = ""; state = ""; sl.locked = false; finger.stop(); mark(false) }
+  function mark(on) { Quickshell.execDetached(on ? ["touch", flag] : ["rm", "-f", flag]) }
 
   // left half-typed: drop it, back to just pipes
   Timer { id: forgetT; interval: lk.state === "wrong" ? 2000 : 8000; onTriggered: if (lk.state !== "checking") { lk.buffer = ""; lk.state = "" } }
@@ -49,6 +51,18 @@ Scope {
       onIsIdleChanged: isIdle ? lk.show() : lk.close()
     }
   }
+
+  // Quickshell restarts itself after a crash, but unlocked: sway then shows a
+  // red screen forever. The flag survives the crash (not a logout/reboot), so
+  // the new instance locks again and takes over from the dead one. Retries
+  // until sway confirms: it refuses while the dead one is still dumping core.
+  readonly property string flag: Quickshell.env("XDG_RUNTIME_DIR") + "/armoji-shell.locked"
+  Process {
+    running: true
+    command: ["test", "-e", lk.flag]
+    onExited: code => { if (code === 0) relockT.start() }
+  }
+  Timer { id: relockT; interval: 500; repeat: true; triggeredOnStart: true; onTriggered: { if (sl.secure) stop(); else if (!sl.locked) lk.lockNow() } }
 
   PamContext {
     id: pam

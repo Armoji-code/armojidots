@@ -5,7 +5,7 @@
 // own pill after a divider. Click focuses the window (sway jumps to it).
 // Packs with iconPlate: round greyscale plates, a dot-matrix workspace number
 // instead of sub-pills, and an accent dot under the focused window.
-// One hotspot+dock pair per screen, only the revealed screen's dock shows.
+// One hotspot+dock pair per screen, each shows and hides on its own.
 // Both surfaces stay mapped; the dock is click-through while hidden.
 import QtQuick
 import Quickshell
@@ -25,19 +25,15 @@ Scope {
   // the edge opposite a bottom bar; everything below anchors to `top ? top : bottom`
   readonly property bool top: BarConfig.edge === "bottom"
 
-  property bool shown: false
-  property string on: ""                       // screen the dock is revealed on
   property var groups: []                      // [{ sidebar, ws, apps: [{id, appId, title, focused}] }]
-
-  function reveal(screen) { hideT.stop(); if (!shown) { on = screen; tree.running = true; shown = true } }
-  function armHide() { hideT.restart() }
-  Timer { id: hideT; interval: 1000; onTriggered: root.shown = false }
+  // keep the icons when nothing changed: another screen's dock may be showing them
+  function setGroups(g) { if (JSON.stringify(g) !== JSON.stringify(groups)) groups = g }
 
   // running windows from the sway tree (re-read on every reveal)
   Process {
     id: tree
     command: Wm.mango ? ["mmsg", "get", "all-clients"] : ["swaymsg", "-t", "get_tree"]
-    stdout: StdioCollector { onStreamFinished: root.groups = Wm.mango ? root.parseMango(text) : root.parse(text) }
+    stdout: StdioCollector { onStreamFinished: root.setGroups(Wm.mango ? root.parseMango(text) : root.parse(text)) }
   }
   function parse(text) {
     let t
@@ -88,7 +84,12 @@ Scope {
     model: Quickshell.screens
 
     Scope {
+      id: scr
       required property var modelData
+      property bool shown: false
+      function reveal() { hideT.stop(); if (!shown || !root.groups.length) { tree.running = true; shown = true } }
+      function armHide() { hideT.restart() }
+      Timer { id: hideT; interval: 1000; onTriggered: scr.shown = false }
 
       // reveal strip
       PanelWindow {
@@ -102,8 +103,8 @@ Scope {
         MouseArea {
           anchors.fill: parent
           hoverEnabled: true
-          onEntered: root.reveal(modelData.name)
-          onExited: root.armHide()
+          onEntered: scr.reveal()
+          onExited: scr.armHide()
         }
       }
 
@@ -118,12 +119,12 @@ Scope {
         implicitHeight: root.shelfH + root.headroom
         color: "transparent"
         // input only where the dock is, and nowhere while hidden
-        readonly property bool here: root.shown && root.on === modelData.name
+        readonly property bool here: scr.shown && root.groups.length > 0   // no windows, no empty pill
         mask: Region { item: win.here ? hit : null }
 
-        property real t: win.here && back.ready ? 1 : 0
+        readonly property real t: slide.value
+        FrameSpring { id: slide; target: win.here && back.ready ? 1 : 0 }
         Backdrop { id: back; screen: modelData; active: win.here || win.t > 0.01 }
-        Behavior on t { Spatial {} }
 
         // pointer x in row coordinates, or -1e6 when away (no magnification)
         property real px: -1e6
@@ -133,8 +134,8 @@ Scope {
         // delivers hover to the hovered item's ancestors)
         HoverHandler {
           onHoveredChanged: {
-            if (hovered) root.reveal(modelData.name)
-            else { win.px = -1e6; root.armHide() }   // icons ease back to rest
+            if (hovered) scr.reveal()
+            else { win.px = -1e6; scr.armHide() }   // icons ease back to rest
           }
           onPointChanged: win.px = hovered ? point.position.x - shelf.x - row.x : -1e6
         }
@@ -227,8 +228,8 @@ Scope {
                         // eased Gaussian bump around the pointer
                         readonly property real c: grp.x + sub.x + apps.x + x + width / 2   // centre in row coords
                         readonly property real d: win.px - c
-                        property real s: 1 + (root.magMax - 1) * Math.exp(-(d * d) / (2 * root.magSigma * root.magSigma))
-                        Behavior on s { Spatial { speed: "fast" } }
+                        readonly property real s: 1 + mag.value
+                        FrameSpring { id: mag; speed: "fast"; target: (root.magMax - 1) * Math.exp(-(app.d * app.d) / (2 * root.magSigma * root.magSigma)) }
                         readonly property real size: root.icon * s
                         anchors.bottom: root.top ? undefined : parent.bottom
                         anchors.top: root.top ? parent.top : undefined
@@ -272,7 +273,7 @@ Scope {
                           anchors.fill: parent
                           hoverEnabled: true
                           onClicked: {
-                            root.shown = false
+                            scr.shown = false
                             Wm.focusWindow(app.modelData.id)
                           }
                         }

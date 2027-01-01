@@ -11,12 +11,11 @@ Singleton {
   readonly property bool mango: Quickshell.env("XDG_CURRENT_DESKTOP") === "mango"
 
   // Mango state, fed by `mmsg watch` streams
-  property var monitors: []          // [{ name, tags: [{ index, is_active, is_urgent, client_count }] }]
-  property string mangoFocused: ""   // monitor of the focused window
+  property var monitors: []          // [{ name, active, tags: [{ index, is_active, is_urgent, client_count }] }]
 
   readonly property string focusedName: mango
-    ? (mangoFocused || (monitors[0]?.name ?? ""))
-    : (I3.focusedMonitor?.name ?? "")
+    ? ((monitors.find(m => m.active) ?? monitors[0])?.name ?? "")   // follows the pointer, also onto an empty screen
+    : FocusedScreen.output   // not I3.focusedMonitor: it can dangle after a hotplug and segfault the shell
   function focusedScreen() { return Quickshell.screens.find(s => s.name === wm.focusedName) ?? Quickshell.screens[0] }
 
   readonly property string logoutCmd: mango ? "mmsg dispatch quit" : "swaymsg exit"
@@ -36,13 +35,6 @@ Singleton {
     stdout: SplitParser { onRead: l => { try { wm.monitors = JSON.parse(l).monitors ?? [] } catch (e) {} } }
     onExited: if (wm.mango) again.start()
   }
-  Process {
-    id: focW
-    running: wm.mango
-    command: ["mmsg", "watch", "focusing-client"]
-    stdout: SplitParser { onRead: l => { try { const m = JSON.parse(l).monitor; if (m) wm.mangoFocused = m } catch (e) {} } }
-    onExited: if (wm.mango) again.start()
-  }
-  // restart a stream that died (compositor reload)
-  Timer { id: again; interval: 1000; onTriggered: { monW.running = true; focW.running = true } }
+  // restart the stream if it died (compositor reload)
+  Timer { id: again; interval: 1000; onTriggered: monW.running = true }
 }

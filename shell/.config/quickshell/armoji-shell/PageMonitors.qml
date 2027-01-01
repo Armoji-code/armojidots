@@ -3,6 +3,9 @@
 // snap to each other's edges). Sidebar: the selected screen's settings.
 // Apply runs it live and asks to keep it — not confirmed in 10 s → reverted;
 // kept → saved to ~/.config/sway/outputs (sway includes it at startup).
+// On Mango: wlr-randr instead of swaymsg, saved to ~/.config/mango/monitors.conf,
+// always Extend (mirror.sh is sway-only). wlr-randr turns the other way round
+// than sway, so 90 and 270 are swapped; `transform` here is always sway's.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -22,16 +25,17 @@ Item {
   readonly property var sel: ed[selIdx] ?? null
 
   FileView { id: modeFile; path: pg.home + "/.local/state/armojidots/display-mode"; printErrors: false; watchChanges: true; onFileChanged: reload() }
-  readonly property bool extend: modeFile.text().trim() === "extend"
+  readonly property bool extend: Wm.mango || modeFile.text().trim() === "extend"
 
   // ── read sway's outputs ──
   Process {
     id: reader
     running: true
-    command: ["swaymsg", "-t", "get_outputs", "-r"]
+    command: Wm.mango ? ["wlr-randr", "--json"] : ["swaymsg", "-t", "get_outputs", "-r"]
     stdout: StdioCollector {
       onStreamFinished: {
         let j; try { j = JSON.parse(text) } catch (e) { return }
+        if (Wm.mango) j = j.map(pg.fromWlr)
         pg.internal = (j.find(o => /^(eDP|LVDS|DSI)/.test(o.name)) ?? {}).name ?? ""
         pg.ed = j.map(o => {
           const m = o.current_mode ?? o.modes[0] ?? { width: 1920, height: 1080, refresh: 60000 }
@@ -55,6 +59,28 @@ Item {
   // externals belong to mirror.sh in mirror mode
   function managed(o) { return extend || o.name === internal }
 
+  function turn(t) { return t === "90" ? "270" : t === "270" ? "90" : t }
+  // a wlr-randr output, shaped like sway's
+  function fromWlr(o) {
+    const ms = (o.modes ?? []).map(m => ({ width: m.width, height: m.height, refresh: Math.round(m.refresh * 1000), cur: m.current }))
+    return { name: o.name, make: o.make, model: o.model, active: o.enabled, modes: ms, current_mode: ms.find(m => m.cur),
+             scale: o.scale, transform: turn(o.transform), adaptive_sync_status: o.adaptive_sync ? "enabled" : "disabled",
+             rect: { x: o.position?.x ?? 0, y: o.position?.y ?? 0 } }
+  }
+  function wlrArgs(list) {     // one call, so the whole layout changes at once
+    return ["wlr-randr"].concat(...list.map(o => ["--output", o.name].concat(o.enabled
+      ? ["--on", "--mode", modeStr(o), "--pos", Math.round(o.x) + "," + Math.round(o.y), "--scale", String(o.scale),
+         "--transform", turn(o.transform), "--adaptive-sync", o.adaptive ? "enabled" : "disabled"]
+      : ["--off"])))
+  }
+  function mangoConf(list) {
+    // biggest screen = XWayland primary, where games open
+    const big = list.filter(o => o.enabled).reduce((a, b) => b.w * b.h > a.w * a.h ? b : a)
+    const rr = { "90": 3, "180": 2, "270": 1 }
+    return "# Written by armoji Spotlight (/monitors).\n" + list.map(o => "monitor_rule=name:^" + o.name + "$"
+      + ",width:" + o.w + ",height:" + o.h + ",refresh:" + (o.r / 1000).toFixed(3) + ",x:" + Math.round(o.x) + ",y:" + Math.round(o.y)
+      + ",scale:" + o.scale + ",rr:" + (rr[o.transform] ?? 0) + ",vrr:" + (o.adaptive ? 1 : 0) + (o === big ? ",primary:1" : "") + (o.enabled ? "" : ",disable:1") + "\n").join("")
+  }
   function swayCmds(list) {
     return list.filter(managed).map(o => o.enabled
       ? 'output "' + o.name + '" enable mode ' + modeStr(o) + " pos " + Math.round(o.x) + " " + Math.round(o.y)
@@ -62,6 +88,7 @@ Item {
       : 'output "' + o.name + '" disable')
   }
   function run(list) {
+    if (Wm.mango) { Quickshell.execDetached(wlrArgs(list)); reread.restart(); return }
     const cmds = swayCmds(list).map(c => "swaymsg '" + c.replace(/'/g, "") + "' >/dev/null").join("; ")
     Quickshell.execDetached(["sh", "-c", cmds + "; " + pg.home + "/.config/sway/scripts/mirror.sh apply"])
     reread.restart()
@@ -69,6 +96,11 @@ Item {
   function apply() { run(ed); keepLeft = 10; countdown.start() }
   function keep() {
     countdown.stop(); keepLeft = 0
+    if (Wm.mango) {
+      Quickshell.execDetached(["sh", "-c", 'printf %s "$1" > "$0"', home + "/.config/mango/monitors.conf", mangoConf(ed)])
+      orig = JSON.parse(JSON.stringify(ed))
+      return
+    }
     const conf = "# Written by armoji Spotlight (/monitors).\n" + ed.filter(managed).map(o =>
       '\noutput "' + o.name + '" {\n' + (o.enabled
         ? "    mode  " + modeStr(o) + "\n    pos " + Math.round(o.x) + " " + Math.round(o.y) + "\n    transform " + o.transform
@@ -116,7 +148,7 @@ Item {
     id: head
     spacing: 12
     height: 32
-    UiSegment { anchors.verticalCenter: parent.verticalCenter; options: ["Mirror", "Extend"]; current: pg.extend ? 1 : 0; onPicked: i => pg.setMode(i === 1) }
+    UiSegment { visible: !Wm.mango; anchors.verticalCenter: parent.verticalCenter; options: ["Mirror", "Extend"]; current: pg.extend ? 1 : 0; onPicked: i => pg.setMode(i === 1) }
     UiLabel {
       anchors.verticalCenter: parent.verticalCenter; dim: true
       text: pg.extend ? "Drag screens to arrange them" : "External screens show the laptop panel"

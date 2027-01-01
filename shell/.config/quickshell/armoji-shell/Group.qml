@@ -34,7 +34,8 @@ Rectangle {
   }
   // the outline sits outside the pack's size, like the CSS border it replaces
   // while editing, an empty zone keeps a drop target's worth of length
-  readonly property real len: Math.max(BarConfig.editing ? 56 : 0, (vert ? grid.implicitHeight : grid.implicitWidth) + 2 * (gap + border.width))
+  // whole pixels: a fraction makes the round ends jagged
+  readonly property real len: Math.ceil(Math.max(BarConfig.editing ? 56 : 0, (vert ? grid.implicitHeight : grid.implicitWidth) + 2 * (gap + border.width)))
   implicitWidth: vert ? thickness : len
   implicitHeight: vert ? len : thickness
   topLeftRadius: outer(ends[0])
