@@ -22,17 +22,22 @@ PanelWindow {
   Timer { id: leave; interval: 400; onTriggered: win.held = stack.contentHeight }
   Connections { target: Notifs; function onPopupsChanged() { win.held = Math.max(win.held, stack.contentHeight); leave.restart() } }
 
+  Backdrop { id: back; screen: win.screen; active: win.visible }
+
   ListView {
     id: stack
     x: win.room
     width: 380; height: 2000          // the window clips; a list only as tall as its cards drops the ones being pushed down
     interactive: false
     spacing: 8
-    model: ScriptModel { values: Notifs.popups }   // keeps cards that stay
+    model: ScriptModel { values: back.ready ? Notifs.popups : [] }   // keeps cards that stay
     delegate: NotifCard {
       required property var modelData
       n: modelData
       popup: true
+      backdrop: back; scr: win.screen
+      sx: win.screen.width - (BarConfig.edge === "right" ? Theme.barZone : 0) - win.margins.right - win.width + win.room + x
+      sy: (BarConfig.edge === "top" ? Theme.barZone : 0) + win.margins.top + y
       width: stack.width
     }
     // spring in from the right; the others make room; leave the way they came

@@ -10,15 +10,22 @@ Rectangle {
   id: card
   required property var n
   property bool popup: false
+  // popups: the glass behind them, and where they are on the screen
+  property var backdrop: null
+  property var scr
+  property real sx: 0
+  property real sy: 0
+  readonly property color fill: popup ? Theme.col("spBg", "bgPop") : ma.containsMouse ? Theme.chipHover : Theme.chipBg
+  Frost { id: glass; of: card; tint: card.popup ? card.fill : "transparent"; backdrop: card.backdrop; scr: card.scr; sx: card.sx; sy: card.sy }
   readonly property bool critical: n.urgency === NotificationUrgency.Critical
   readonly property real pad: Theme.n("spContentPad", 10) + 4
 
   implicitHeight: body.implicitHeight + 2 * pad
   // same corner as inside the notification center (its panel radius - padding), popups match
   radius: Theme.inner(Theme.n("spContentRadius", 16) + 4, Theme.n("spContentPad", 10) + 4)
-  color: popup ? Theme.col("spBg", "bgPop") : ma.containsMouse ? Theme.chipHover : Theme.chipBg
+  color: glass.on ? "transparent" : fill
   border.width: critical ? 1 : popup ? Theme.edge("spBorder") : 0
-  border.color: critical ? Qt.alpha("#e06c75", 0.7) : Theme.rim(color, Theme.col("spBorder", "transparent"))
+  border.color: critical ? Qt.alpha("#e06c75", 0.7) : Theme.rim(fill, Theme.col("spBorder", "transparent"))
   Behavior on color { Tint {} }
 
   // keeps the notification's data while the card animates out

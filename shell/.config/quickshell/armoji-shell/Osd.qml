@@ -54,7 +54,8 @@ Variants {
       function onCurChanged() { osd.show("brightness", Brightness.percent, false) }
     }
 
-    property real t: shown ? 1 : 0
+    Backdrop { id: back; screen: osd.modelData; active: osd.shown || osd.t > 0.01 }
+    property real t: shown && back.ready ? 1 : 0
     Behavior on t { Spatial {} }
 
     Rectangle {
@@ -65,9 +66,16 @@ Variants {
       implicitWidth: row.implicitWidth + 2 * Theme.n("osdPad", 18)
       height: 46
       radius: Math.min(Theme.n("osdRadius", 999), height / 2)
-      color: Theme.col("osdBg", "bg")
+      readonly property color fill: Theme.col("osdBg", "bg")
+      color: glass.on ? "transparent" : fill
+      Frost {
+        id: glass
+        of: pill; tint: pill.fill; backdrop: back; scr: osd.screen
+        sx: (osd.screen.width - osd.width) / 2 + pill.x
+        sy: osd.screen.height - osd.margins.bottom - osd.height + pill.y
+      }
       border.width: Theme.edge("osdBorder")
-      border.color: Theme.rim(color, Theme.col("osdBorder", "transparent"))
+      border.color: Theme.rim(fill, Theme.col("osdBorder", "transparent"))
 
       Row {
         id: row

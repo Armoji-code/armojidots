@@ -20,9 +20,11 @@ LazyLoader {
 
     // 0 closed → 1 open
     property real t: 0
-    Component.onCompleted: { ld.leaving = true; t = Qt.binding(() => Notifs.centerOpen ? 1 : 0) }
+    Component.onCompleted: { ld.leaving = true; t = Qt.binding(() => Notifs.centerOpen && back.ready ? 1 : 0) }
     Behavior on t { Spatial {} }
     onTChanged: if (!Notifs.centerOpen && t <= 0.01) Qt.callLater(() => { if (!Notifs.centerOpen) ld.leaving = false })
+
+    Backdrop { id: back; screen: win.screen }
 
     MouseArea { anchors.fill: parent; enabled: Notifs.centerOpen; onClicked: Notifs.centerOpen = false }
 
@@ -34,9 +36,16 @@ LazyLoader {
       height: Math.min(parent.height - 20, head.height + Math.max(30, list.contentHeight) + 3 * pad)
       Behavior on height { enabled: win.t > 0.9; Spatial {} }
       radius: Theme.n("spContentRadius", 16) + 4
-      color: Theme.col("spBg", "bgPop")
+      readonly property color fill: Theme.col("spBg", "bgPop")
+      color: glass.on ? "transparent" : fill
+      Frost {
+        id: glass
+        of: panel; tint: panel.fill; backdrop: back; scr: win.screen
+        // the window starts below (or beside) the bar
+        sx: panel.x + (BarConfig.edge === "left" ? Theme.barZone : 0); sy: panel.y + (BarConfig.edge === "top" ? Theme.barZone : 0)
+      }
       border.width: Theme.edge("spBorder")
-      border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
+      border.color: Theme.rim(fill, Theme.col("spBorder", "transparent"))
       focus: true
       Keys.onEscapePressed: Notifs.centerOpen = false
       MouseArea { anchors.fill: parent }   // swallow clicks

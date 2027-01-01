@@ -46,6 +46,8 @@ Singleton {
   // the same for whole surfaces (bar, dock, Spotlight, popups): a pack with
   // "outline": false has none there, only on the controls inside
   function edge(key) { return s.outline === false ? 0 : line(key) }
+  // room the bar takes at its edge of the screen
+  readonly property real barZone: 8 + chipHeight + 2 * (groupGap + edge("border")) + 6
   // outline of a see-through surface, laid over its fill: Qt leaves the fill out
   // under a border, so a faint one shows as a separate jagged ring
   function rim(fill, line) { return Qt.tint(fill, line) }
