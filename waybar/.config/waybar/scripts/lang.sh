@@ -32,7 +32,7 @@ def label(name):
     return name[:2].upper()
 
 def emit(name):
-    print(json.dumps({"text": "\U000f030c " + label(name), "tooltip": name}), flush=True)
+    print(json.dumps({"text": "\U000f030c " + label(name), "tooltip": "Keyboard: " + name.split(" (")[0]}), flush=True)
 
 # MangoWM: `mmsg watch keyboardlayout` streams {"layout": name}, current one first
 mango = os.environ.get("XDG_CURRENT_DESKTOP") == "mango"

@@ -10,7 +10,8 @@ Flickable {
   implicitHeight: Math.min(grid.height, 440)
   contentHeight: grid.height
   clip: true
-  boundsBehavior: Flickable.StopAtBounds
+  boundsBehavior: Flickable.DragAndOvershootBounds
+  Glide { flick: kp }
   Grid {
     id: grid
     width: kp.width

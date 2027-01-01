@@ -21,7 +21,7 @@ Scope {
   readonly property real wsPadY: Theme.n("dockWsPadY", 2)
   readonly property real padY: Theme.n("dockPadY", 6)
   readonly property real shelfH: icon + 2 * (appPad + wsPadY + padY)
-  readonly property real headroom: Math.ceil(icon * (magMax - 1)) + 2
+  readonly property real headroom: Math.ceil(icon * (magMax - 1)) + 8   // + spring overshoot
   // the edge opposite a bottom bar; everything below anchors to `top ? top : bottom`
   readonly property bool top: BarConfig.edge === "bottom"
 
@@ -122,7 +122,7 @@ Scope {
         mask: Region { item: win.here ? hit : null }
 
         property real t: win.here ? 1 : 0
-        Behavior on t { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on t { Spatial {} }
 
         // pointer x in row coordinates, or -1e6 when away (no magnification)
         property real px: -1e6
@@ -141,8 +141,10 @@ Scope {
         Rectangle {
           id: shelf
           anchors.horizontalCenter: parent.horizontalCenter
-          y: root.top ? (1 - win.t) * -24 : win.height - root.shelfH + (1 - win.t) * 24
-          opacity: win.t
+          y: root.top ? (1 - win.t) * -48 : win.height - root.shelfH + (1 - win.t) * 48
+          opacity: Math.max(0, Math.min(1, win.t * 1.3))
+          scale: 0.9 + 0.1 * win.t
+          transformOrigin: root.top ? Item.Top : Item.Bottom
           width: row.width + 2 * Theme.n("dockPadX", 16)
           height: root.shelfH
           radius: Math.min(Theme.n("dockRadius", 999), height / 2)
@@ -219,7 +221,7 @@ Scope {
                         readonly property real c: grp.x + sub.x + apps.x + x + width / 2   // centre in row coords
                         readonly property real d: win.px - c
                         property real s: 1 + (root.magMax - 1) * Math.exp(-(d * d) / (2 * root.magSigma * root.magSigma))
-                        Behavior on s { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
+                        Behavior on s { Spatial { speed: "fast" } }
                         readonly property real size: root.icon * s
                         anchors.bottom: root.top ? undefined : parent.bottom
                         anchors.top: root.top ? parent.top : undefined
@@ -227,7 +229,7 @@ Scope {
                         height: width
                         radius: Theme.n("dockAppRadius", 12)
                         color: ma.containsMouse ? Qt.alpha(Theme.accent, Theme.n("dockAppHoverAlpha", 0.22)) : "transparent"
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { Tint {} }
 
                         Loader {
                           anchors.centerIn: parent
@@ -237,6 +239,7 @@ Scope {
                             size: app.size
                             peak: root.icon * root.magMax
                             lit: ma.containsMouse
+                            pressed: ma.pressed
                           }
                         }
                         Rectangle {   // focused window

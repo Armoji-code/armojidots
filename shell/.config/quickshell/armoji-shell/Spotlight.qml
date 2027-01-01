@@ -32,16 +32,17 @@ Scope {
   property var ctx: ({ home: Quickshell.env("HOME"), style: "material", packs: {}, wallpapers: [], tools: [] })
 
   // page in the box: "" (results) | hub | wifi | bluetooth | monitors |
-  // customize (+ its tabs: style colors wallpaper fonts cursor icons) | idle |
+  // customize (+ its tabs: style colors wallpaper fonts cursor icons fetch) | idle |
   // layout | power | keys | updates | term:<cmd>
   property string page: ""
   property string termTitle: ""
+  property real pageW: 0               // width the page has right now (the box springs)
   property var pageObj: null           // the loaded Page*.qml
   readonly property bool isTerm: page.startsWith("term:")
   readonly property bool busy: isTerm && (pageObj?.busy ?? false)
   readonly property var titles: ({ hub: "Settings", wifi: "Wi-Fi", bluetooth: "Bluetooth", monitors: "Monitors",
     customize: "Customize", style: "Customize", colors: "Customize", wallpaper: "Customize", fonts: "Customize",
-    cursor: "Customize", icons: "Customize", idle: "Idle", layout: "Layout", power: "Power", keys: "Shortcuts",
+    cursor: "Customize", icons: "Customize", fetch: "Customize", idle: "Idle", layout: "Layout", power: "Power", keys: "Shortcuts",
     updates: "Updates", audio: "Audio" })
   readonly property string pageTitle: isTerm ? termTitle : titles[page] ?? ""
   // Enter on a page runs the typed argument (/colors ruby) — the first
@@ -85,7 +86,7 @@ Scope {
   }
   function refreshCtx() { ctxProc.running = true }   // after a style change
   function close() { if (busy) return; shown = false; closeT.restart() }
-  Timer { id: closeT; interval: 130; onTriggered: sp.open = false }
+  Timer { id: closeT; interval: 200; onTriggered: sp.open = false }
 
   // style, style packs and wallpapers for the / commands (re-read on open)
   Process {
@@ -166,9 +167,8 @@ Scope {
       // 0 → 1 open, eased; starts at 0 so the first frame animates in
       property real t: 0
       Component.onCompleted: t = Qt.binding(() => sp.shown ? 1 : 0)
-      Behavior on t {
-        NumberAnimation { duration: sp.shown ? 190 : 110; easing.type: sp.shown ? Easing.OutCubic : Easing.InCubic }
-      }
+      Behavior on t { Spatial {} }
+      readonly property real fade: Math.max(0, Math.min(1, t * 1.3))
 
       MouseArea { anchors.fill: parent; onClicked: sp.close() }   // click outside = close (not while busy)
 
@@ -182,8 +182,8 @@ Scope {
         color: Theme.col("spBg", "bgPop")
         border.width: Theme.line("spBorder")
         border.color: Theme.col("spBorder", "transparent")
-        opacity: win.t
-        scale: 0.955 + 0.045 * win.t
+        opacity: win.fade
+        scale: 0.85 + 0.15 * win.t
         MouseArea { anchors.fill: parent }   // swallow clicks
 
         Text {
@@ -235,7 +235,11 @@ Scope {
           color: cogMa.containsMouse || sp.page === "hub" ? Theme.accent : Theme.muted
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 19
-          Behavior on color { ColorAnimation { duration: 120 } }
+          Behavior on color { Tint {} }
+          rotation: sp.page !== "" ? 90 : 0
+          Behavior on rotation { Spatial {} }
+          scale: cogMa.pressed ? 0.75 : 1
+          Behavior on scale { Spatial { speed: "fast" } }
           MouseArea { id: cogMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true
                       onClicked: sp.page === "hub" ? sp.back() : sp.openPage("hub") }
         }
@@ -253,17 +257,19 @@ Scope {
           : sp.mode === "grid" ? gridView.implicitHeight + 2 * pad
           : Math.min(list.contentHeight, 380) + 2 * pad
         x: Math.round((parent.width - width) / 2)
-        y: search.y + sp.searchH + 12 - (1 - win.t) * 10
+        y: search.y + sp.searchH + 12 - (1 - win.t) * 28
         width: sp.page !== "" ? Math.max(sp.w, pageLoader.width + 2 * pad) : sp.w
         height: target
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on width { Spatial {} }
+        Behavior on height { Spatial {} }
         visible: height > 0.5
         radius: Theme.n("spContentRadius", 16)
         color: Theme.col("spBg", "bgPop")
         border.width: Theme.line("spBorder")
         border.color: Theme.col("spBorder", "transparent")
-        opacity: win.t
+        opacity: win.fade
+        scale: 0.92 + 0.08 * win.t
+        transformOrigin: Item.Top
         clip: true
         MouseArea { anchors.fill: parent }   // swallow clicks
 
@@ -272,8 +278,23 @@ Scope {
           id: content
           anchors.fill: parent
           anchors.margins: panel.pad
-          Connections { target: sp; function onModeChanged() { fade.restart() } function onPageChanged() { fade.restart() } }
-          NumberAnimation { id: fade; target: content; property: "opacity"; from: 0; to: 1; duration: 150 }
+          Connections { target: sp; function onModeChanged() { fade.restart() } function onPageChanged() {
+            // between Customize's tabs only the part under the tab bar moves (PageCustomize)
+            const inside = content.was === "Customize" && sp.pageTitle === "Customize"
+            content.was = sp.pageTitle
+            if (inside) return
+            fade.from = sp.page === "" || sp.page === "hub" ? -1 : 1; fade.restart()
+          } }
+          property string was: sp.pageTitle
+          Component.onCompleted: was = sp.pageTitle   // no binding: the title before
+          // M3 shared axis: a page slides in from the right, going back from the left
+          transform: Translate { id: contentX }
+          ParallelAnimation {
+            id: fade
+            property int from: 1
+            Effects { target: content; property: "opacity"; from: 0; to: 1 }
+            Spatial { target: contentX; property: "x"; from: 36 * fade.from; to: 0 }
+          }
 
           Grid {
             id: gridView
@@ -293,7 +314,7 @@ Scope {
                 color: Theme.iconPlate ? "transparent" : on || cellMa.containsMouse ? Theme.chipHover : Theme.col("spCellBg", "transparent")
                 border.width: 1
                 border.color: on && !Theme.iconPlate ? Theme.selBorder : "transparent"
-                Behavior on color { ColorAnimation { duration: 140 } }
+                Behavior on color { Tint {} }
                 Column {
                   anchors.centerIn: parent
                   spacing: Theme.iconPlate ? 10 : 6
@@ -306,6 +327,7 @@ Scope {
                       size: 58
                       lit: cell.on || cellMa.containsMouse
                       ring: cell.on
+                      pressed: cellMa.pressed
                     }
                   }
                   UiIcon {
@@ -341,12 +363,15 @@ Scope {
             id: pageArea
             anchors.fill: parent
             visible: sp.page !== ""
+            onWidthChanged: sp.pageW = width
             Row {
               id: header
               spacing: 8
               height: 30
               Rectangle {
-                width: 30; height: 30; radius: width / 2
+                width: 30; height: 30; radius: Theme.morph(15, backMa.pressed)
+                Behavior on radius { Spatial { speed: "fast" } }
+                Behavior on color { Tint {} }
                 color: backMa.containsMouse ? Theme.chipHover : Theme.chipBg
                 opacity: sp.busy ? 0.4 : 1
                 Text { anchors.centerIn: parent; text: "󰅁"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
@@ -367,7 +392,7 @@ Scope {
               // the look tabs share one Customize page (it picks the tab from sp.page)
               sourceComponent: ({ hub: hubC, wifi: wifiC, bluetooth: btC, monitors: monC, customize: custC,
                                   style: custC, colors: custC, wallpaper: custC, fonts: custC, cursor: custC,
-                                  icons: custC, idle: idleC, audio: audioC, layout: layoutC, power: powerC, keys: keysC,
+                                  icons: custC, fetch: custC, idle: idleC, audio: audioC, layout: layoutC, power: powerC, keys: keysC,
                                   updates: updC })[sp.page] ?? (sp.isTerm ? termC : null)
               onLoaded: sp.pageObj = item
               // back to results: the search pill takes the keys again
@@ -392,16 +417,30 @@ Scope {
             visible: sp.mode === "list" && sp.page === ""
             anchors.fill: parent
             interactive: contentHeight > height
-            boundsBehavior: Flickable.StopAtBounds
+            boundsBehavior: Flickable.DragAndOvershootBounds
+            Glide { flick: list }
             model: sp.mode === "list" ? sp.items : []
             currentIndex: sp.sel
             highlightFollowsCurrentItem: false
+            // one cursor that springs from row to row
+            highlight: Rectangle {
+              readonly property Item at: list.currentItem
+              y: at?.y ?? 0
+              width: list.width; height: at?.height ?? 0
+              radius: Theme.cardRadius
+              color: Theme.chipHover
+              border.width: 1
+              border.color: Theme.n("spCursorDot", false) ? "transparent" : Theme.selBorder
+              Behavior on y { Spatial { speed: "fast" } }
+              Behavior on height { Spatial { speed: "fast" } }
+            }
             onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
             delegate: SpotRow {
               required property var modelData
               required property int index
               width: ListView.view.width
               cursor: sp.sel === index
+              slider: true
               // plates: the top hit is larger, the rest compact
               hero: Theme.iconPlate && index === 0
               plate: Theme.iconPlate && modelData.kind === "launch"

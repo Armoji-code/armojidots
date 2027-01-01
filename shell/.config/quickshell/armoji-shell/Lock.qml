@@ -1,7 +1,10 @@
-// ── armojidots · lock screen ────────────────────────────────────────
-// ext-session-lock (the compositor keeps everything hidden until unlock,
-// even if this process dies) + PAM. One LockSurface per screen; they share
-// the typed password and state here, so typing works on whichever has focus.
+// ── armojidots · idle / lock screen ─────────────────────────────────
+// One screen, just pipes: after Idle.saverMin idle, on Super+L and before
+// sleep. Idle.password decides what it is:
+//   on   ext-session-lock (the compositor keeps everything hidden until
+//        unlock, even if this process dies) + PAM: LockSurface.qml.
+//        Password or fingerprint, whichever comes first
+//   off  a plain overlay any input closes: Screensaver.qml
 //   lock:   ~/.config/sway/scripts/lock.sh  (IPC, swaylock if the shell is down)
 //   stuck (shell crashed while locked)? Ctrl+Alt+F2, log in, then
 //           SWAYSOCK=$(ls /run/user/$UID/sway-ipc.*.sock) swaymsg exec swaylock
@@ -15,15 +18,36 @@ import Quickshell.Services.Pam
 Scope {
   id: lk
   property string buffer: ""
-  property string state: ""          // "" | checking | wrong | unlocking
+  property string state: ""          // "" | checking | wrong
   property int fails: 0              // bumps → shake
-  readonly property bool locked: sl.locked
+  property string why: ""            // what was wrong
+  property bool open: false          // passwordless overlay
 
-  function lock() { if (!sl.locked) { buffer = ""; state = ""; sl.locked = true } }
+  function show() {
+    if (sl.locked) return
+    if (Idle.password) { buffer = ""; state = ""; sl.locked = true; open = false; finger.listen() }
+    else open = true
+  }
+  function close() { open = false }
+  function type(t) { buffer = t; state = ""; forgetT.restart() }
   function submit() {
-    if (state === "checking" || state === "unlocking" || buffer === "") return
+    if (state === "checking" || buffer === "") return
     state = "checking"
     pam.start()
+  }
+  function fail(what) { why = what ?? "Wrong password"; buffer = ""; state = "wrong"; fails++; forgetT.restart() }
+  function unlock() { buffer = ""; state = ""; sl.locked = false; finger.stop() }
+
+  // left half-typed: drop it, back to just pipes
+  Timer { id: forgetT; interval: lk.state === "wrong" ? 2000 : 8000; onTriggered: if (lk.state !== "checking") { lk.buffer = ""; lk.state = "" } }
+
+  Variants {     // a new monitor per delay: a running one ignores a changed timeout
+    model: Idle.saverOn ? [Idle.saverMin] : []
+    IdleMonitor {
+      required property real modelData
+      timeout: modelData * 60
+      onIsIdleChanged: isIdle ? lk.show() : lk.close()
+    }
   }
 
   PamContext {
@@ -31,23 +55,45 @@ Scope {
     config: "swaylock"                // /etc/pam.d/swaylock, from the fallback locker
     onResponseRequiredChanged: if (responseRequired) respond(lk.buffer)
     onCompleted: result => {
-      // surfaces play their exit animation, then the lock lifts
-      if (result === PamResult.Success) { lk.buffer = ""; lk.state = "unlocking"; unlockT.restart() }
-      else { lk.buffer = ""; lk.state = "wrong"; lk.fails++ }
+      if (result === PamResult.Success) lk.unlock()
+      else lk.fail()
     }
-    onError: { lk.buffer = ""; lk.state = "wrong"; lk.fails++ }
+    onError: lk.fail()
   }
 
-  Timer { id: unlockT; interval: 420; onTriggered: { sl.locked = false; lk.state = "" } }
+  // the reader listens next to the password, as its own PAM conversation, one
+  // touch at a time. Five wrong ones: password only until the next lock
+  PamContext {
+    id: finger
+    property int misses: 0
+    property int dry: 0               // tries that never got to the reader
+    configDirectory: "pam"
+    config: "fingerprint"
+    function listen() { misses = 0; dry = 0; start() }
+    function stop() { fingerT.stop(); abort() }
+    onPamMessage: dry = 0
+    onCompleted: result => {
+      if (!sl.locked) return
+      if (result === PamResult.Success) { pam.abort(); Wm.screensPower(true); lk.unlock(); return }
+      if (result === PamResult.MaxTries) {
+        misses++; dry = 0
+        if (lk.buffer === "" && lk.state !== "checking") lk.fail("Wrong finger")
+      }
+      // no reader, or it's still waking up after sleep: a few more goes
+      if (misses < 5 && ++dry < 6) { fingerT.interval = dry > 1 ? 2000 : 600; fingerT.restart() }
+    }
+  }
+  Timer { id: fingerT; onTriggered: if (sl.locked) finger.start() }
 
   WlSessionLock {
     id: sl
     LockSurface { lock: lk }
   }
+  Screensaver { lock: lk }
 
   IpcHandler {
     target: "lock"
-    function lock(): void { lk.lock() }
+    function lock(): void { lk.show() }
     function isLocked(): bool { return sl.locked }
   }
 }

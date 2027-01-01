@@ -6,6 +6,7 @@ Rectangle {
   property var options: []          // labels
   property int current: 0
   signal picked(int index)
+  property int down: -1             // pressed option
   implicitWidth: row.implicitWidth + 6
   implicitHeight: 30
   radius: Theme.ctl(height)
@@ -21,8 +22,10 @@ Rectangle {
     color: Theme.selBg
     border.width: 1
     border.color: Theme.selBorder
-    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on x { Spatial {} }
+    Behavior on width { Spatial {} }
+    scale: s.down >= 0 && s.down === s.current ? 0.94 : 1
+    Behavior on scale { Spatial { speed: "fast" } }
   }
   Row {
     id: row
@@ -41,8 +44,11 @@ Rectangle {
           color: s.current === parent.index ? Theme.fg : Theme.muted
           font.family: Theme.font
           font.pixelSize: 13
+          Behavior on color { Tint {} }
+          scale: segMa.pressed ? 0.9 : 1
+          Behavior on scale { Spatial { speed: "fast" } }
         }
-        MouseArea { anchors.fill: parent; onClicked: s.picked(parent.index) }
+        MouseArea { id: segMa; anchors.fill: parent; onPressedChanged: s.down = pressed ? parent.index : -1; onClicked: s.picked(parent.index) }
       }
     }
   }

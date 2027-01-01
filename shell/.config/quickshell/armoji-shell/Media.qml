@@ -25,17 +25,19 @@ Item {
   visible: shown
   opacity: player ? 1 : 0
   clip: true
-  Behavior on implicitWidth { NumberAnimation { duration: Theme.animMs * 1.5; easing.type: Easing.OutCubic } }
-  Behavior on implicitHeight { NumberAnimation { duration: Theme.animMs * 1.5; easing.type: Easing.OutCubic } }
-  Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+  Behavior on implicitWidth { Spatial {} }
+  Behavior on implicitHeight { Spatial {} }
+  Behavior on opacity { Effects {} }
 
   component Glyph: Text {
     signal clicked
     color: Theme.fg
     font.family: Theme.font
     font.pixelSize: Theme.fontSize
-    Behavior on color { ColorAnimation { duration: Theme.animMs } }
-    MouseArea { anchors.fill: parent; onClicked: parent.clicked() }
+    Behavior on color { Tint {} }
+    scale: glyphMa.pressed ? 0.7 : 1
+    Behavior on scale { Spatial { speed: "fast" } }
+    MouseArea { id: glyphMa; anchors.fill: parent; onClicked: parent.clicked() }
   }
 
   Rectangle {
@@ -170,7 +172,12 @@ Item {
         leftPadding: 6; rightPadding: 4
         readonly property string title: m.cur?.trackTitle ?? ""
         onTitleChanged: fadeIn.restart()
-        NumberAnimation { id: fadeIn; target: info; property: "opacity"; from: 0; to: 1; duration: Theme.animMs * 2 }
+        ParallelAnimation {   // a new track slides up into place
+          id: fadeIn
+          Effects { target: info; property: "opacity"; from: 0; to: 1; speed: "slow" }
+          Spatial { target: infoY; property: "y"; from: 8; to: 0 }
+        }
+        transform: Translate { id: infoY }
         Text {
           text: info.title
           width: Math.min(implicitWidth, 260)

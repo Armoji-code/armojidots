@@ -21,9 +21,9 @@ apply() {
 case "$1" in
   status)
     case "$cur" in
-      on)   icon="󰛨"; tip="blue light: ON (always)" ;;
-      off)  icon="󰃟"; tip="blue light: OFF" ;;
-      *)    icon="󰥔"; tip="blue light: AUTO (21:00-05:00)" ;;
+      on)   icon="󰛨"; tip="Blue light: on" ;;
+      off)  icon="󰃟"; tip="Blue light: off" ;;
+      *)    icon="󰥔"; tip="Blue light: auto" ;;
     esac
     printf '{"text":"%s","tooltip":"%s","class":"%s"}\n' "$icon" "$tip" "$cur"
     ;;

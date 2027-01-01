@@ -82,7 +82,9 @@ Item {
     anchors.fill: parent
     contentHeight: col.implicitHeight
     clip: true
-    boundsBehavior: Flickable.StopAtBounds
+    boundsBehavior: Flickable.DragAndOvershootBounds
+    id: view
+    Glide { flick: view }
     Column {
       id: col
       width: parent.width

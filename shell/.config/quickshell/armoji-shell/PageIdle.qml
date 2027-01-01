@@ -12,8 +12,7 @@ Item {
     width: parent.width
     spacing: 10
     Repeater {
-      model: [["saverOn", "saverMin", "Screensaver", "Pipes in your colors", [1, 2, 5, 10]],
-              ["lockOn", "lockMin", "Auto-lock", "Also the bar's lock button", [5, 10, 15, 30]],
+      model: [["saverOn", "saverMin", "Idle screen", "When you're away", [1, 2, 5, 10]],
               ["offOn", "offMin", "Screen off", "Displays sleep until input", [5, 10, 15, 30]]]
       UiCard {
         required property var modelData
@@ -43,6 +42,21 @@ Item {
         }
       }
     }
-    UiLabel { dim: true; text: "Fullscreen video holds all of these off. The screen always locks before sleep." }
+    UiCard {
+      width: col.width; height: 64
+      Column {
+        anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+        spacing: 2
+        UiLabel { text: "Getting back in"; font.pixelSize: 14 }
+        UiLabel { dim: true; text: Idle.password ? "Type your password or touch the reader" : "Move the mouse or press a key" }
+      }
+      UiSegment {
+        anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        options: ["No password", "Password"]
+        current: Idle.password ? 1 : 0
+        onPicked: i => Idle.set("password", i === 1)
+      }
+    }
+    UiLabel { dim: true; text: "Fullscreen video holds these off. The idle screen also comes up on Super+L and before sleep." }
   }
 }

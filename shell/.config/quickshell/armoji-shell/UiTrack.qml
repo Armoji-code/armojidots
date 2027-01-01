@@ -6,6 +6,8 @@ import QtQuick
 Item {
   id: tr
   property real frac: 0
+  property real lvl: frac            // what's drawn: springs after frac
+  Behavior on lvl { Spatial { speed: "fast" } }
   property real boostAt: 1           // < 1: mark here and draw what's past it in fg
   implicitHeight: 14
   readonly property bool seg: Theme.n("sliderSeg", false)
@@ -17,13 +19,13 @@ Item {
     radius: Theme.ctl(height)
     color: Theme.chipHover
     Rectangle {
-      visible: tr.frac > tr.boostAt
-      x: tr.width * tr.boostAt - radius; width: tr.width * tr.frac - x
+      visible: tr.lvl > tr.boostAt
+      x: tr.width * tr.boostAt - radius; width: tr.width * tr.lvl - x
       height: parent.height; radius: parent.radius
       color: Theme.fg
     }
     Rectangle {
-      width: Math.max(tr.height, tr.width * Math.min(tr.frac, tr.boostAt))
+      width: Math.max(tr.height, tr.width * Math.min(tr.lvl, tr.boostAt, 1))
       height: parent.height; radius: parent.radius
       color: Theme.accent
     }
@@ -40,7 +42,7 @@ Item {
         required property int index
         readonly property real at: (index + 0.5) / parent.n
         width: 4; height: tr.height; radius: 1
-        color: at > tr.frac ? Theme.chipHover : at > tr.boostAt ? Theme.fg : Theme.accent
+        color: at > tr.lvl ? Theme.chipHover : at > tr.boostAt ? Theme.fg : Theme.accent
       }
     }
   }

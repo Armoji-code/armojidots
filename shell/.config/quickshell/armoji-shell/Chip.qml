@@ -29,12 +29,15 @@ Rectangle {
 
   implicitHeight: vert ? Math.max(Theme.chipHeight, vcol.implicitHeight + 10) : Theme.chipHeight
   implicitWidth: vert ? Theme.chipHeight : Math.max(round ? implicitHeight : 0, label.implicitWidth + 2 * pad)
-  radius: round ? Math.min(width, height) / 2 : Math.min(Theme.chipRadius, Math.min(width, height) / 2)
+  // the bar group's corners follow this one, not the pressed shape
+  readonly property real edgeRadius: round ? Math.min(width, height) / 2 : Math.min(Theme.chipRadius, Math.min(width, height) / 2)
+  radius: Theme.morph(edgeRadius, mouse.pressed)
   color: hoverable && mouse.containsMouse ? Theme.chipHover : bg
   clip: true
 
-  Behavior on implicitWidth { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
-  Behavior on color { ColorAnimation { duration: Theme.animMs } }
+  Behavior on implicitWidth { Spatial {} }
+  Behavior on radius { Spatial { speed: "fast" } }
+  Behavior on color { Tint {} }
 
   // "<icon> <value>": icon and value drawn separately, a real gap between
   // them (nerd icons overhang their advance; Geist's space is narrow)
@@ -47,8 +50,12 @@ Rectangle {
   // ascent/descent, so line-box centring left them at crooked heights.
   // (tightBoundingRect.y is relative to the baseline, negative = above it)
   function glyphY(t, r) { return Math.round(chip.height / 2 - (t.baselineOffset + r.y + r.height / 2)) }
+  // content gives a little under the finger
+  property real give: hoverable && mouse.pressed ? 0.86 : 1
+  Behavior on give { Spatial { speed: "fast" } }
   Column {
     id: vcol
+    scale: chip.give
     visible: chip.vert
     anchors.centerIn: parent
     spacing: 1
@@ -87,6 +94,7 @@ Rectangle {
   }
   Row {
     id: label
+    scale: chip.give
     visible: !chip.vert
     anchors.horizontalCenter: parent.horizontalCenter
     height: chip.height
@@ -99,7 +107,7 @@ Rectangle {
       color: chip.fg
       font.family: chip.fontFamily
       font.pixelSize: chip.fontSize
-      Behavior on color { ColorAnimation { duration: Theme.animMs } }
+      Behavior on color { Tint {} }
       TextMetrics { id: iconM; font: iconT.font; text: iconT.text }
     }
     Text {
@@ -110,13 +118,10 @@ Rectangle {
       font.family: chip.numeric ? Theme.n("numFont", chip.fontFamily) : chip.fontFamily
       font.pixelSize: chip.fontSize
       font.letterSpacing: Theme.ls(chip.fontSize)
-      Behavior on color { ColorAnimation { duration: Theme.animMs } }
+      Behavior on color { Tint {} }
       TextMetrics { id: valM; font: valT.font; text: valT.text }
     }
   }
-
-
-
 
   TipHost { target: chip; side: BarConfig.popSide; text: chip.tip; hovered: chip.hovered }
 

@@ -20,9 +20,9 @@ Variants {
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
     anchors.bottom: true
-    margins.bottom: 110
+    margins.bottom: 98
     implicitWidth: pill.implicitWidth
-    implicitHeight: 46 + 12
+    implicitHeight: 46 + 40           // room for the slide and its overshoot
     color: "transparent"
     mask: Region {}                    // never takes input
 
@@ -55,12 +55,13 @@ Variants {
     }
 
     property real t: shown ? 1 : 0
-    Behavior on t { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on t { Spatial {} }
 
     Rectangle {
       id: pill
-      y: (1 - osd.t) * 12
-      opacity: osd.t
+      y: 16 + (1 - osd.t) * 24
+      opacity: Math.max(0, Math.min(1, osd.t * 1.3))
+      scale: 0.7 + 0.3 * osd.t
       implicitWidth: row.implicitWidth + 2 * Theme.n("osdPad", 18)
       height: 46
       radius: Math.min(Theme.n("osdRadius", 999), height / 2)
@@ -87,6 +88,9 @@ Variants {
             color: Theme.accent
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: Theme.n("osdIconSize", 18)
+            // bumps whenever the glyph changes (mute, level, brightness)
+            onTextChanged: bump.restart()
+            Spatial { id: bump; target: icon; property: "scale"; from: 0.6; to: 1; speed: "fast" }
           }
         }
 
@@ -98,11 +102,12 @@ Variants {
           color: Theme.col("osdTrack", "#26ffffff")
           Rectangle {
             height: parent.height
-            width: parent.width * osd.value / 100
+            width: Math.max(0, Math.min(parent.width, lvl))
+            property real lvl: parent.width * osd.value / 100
             radius: parent.radius
             color: osd.muted ? Qt.alpha(Theme.fg, 0.35) : Theme.accent
-            Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on lvl { Spatial { speed: "fast" } }
+            Behavior on color { Tint {} }
           }
         }
 

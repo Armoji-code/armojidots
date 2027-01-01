@@ -26,7 +26,7 @@ Item {
     ["bluetooth", "bluetooth", !ad?.enabled ? "Off" : btN ? btN + " connected" : "On"],
     ["monitors", "video-display", dispMode.text().trim() === "extend" ? "Extend" : "Mirror"],
     ["customize", "preferences-desktop-theme", (host.ctx.packs[host.ctx.style]?.title ?? host.ctx.style) + " · " + (palette.text().trim() || "wallpaper")],
-    ["idle", "preferences-desktop-screensaver", (Idle.saverOn ? "Saver " + Idle.saverMin + "m" : "Saver off") + " · " + (Idle.lockOn ? "Lock " + Idle.lockMin + "m" : "Lock off")],
+    ["idle", "preferences-desktop-screensaver", (Idle.saverOn ? "On · " + Idle.saverMin + "m" : "Off") + " · " + (Idle.password ? "Password" : "No password")],
     ["layout", "preferences-system-windows", ({ pills: "Floating pills", pill: "One pill", taskbar: "Taskbar" })[BarConfig.mode] + " · " + BarConfig.edge],
     ["power", "system-shutdown", "Lock, suspend, reboot…"],
     ["keys", "input-keyboard", "Cheat sheet"],
@@ -49,6 +49,7 @@ Item {
         width: 150
         height: 132
         hover: tileMa.containsMouse
+        pressed: tileMa.pressed
         Column {
           anchors.centerIn: parent
           width: parent.width - 20

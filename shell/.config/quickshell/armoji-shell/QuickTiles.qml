@@ -18,14 +18,20 @@ Column {
     property string icon
     property bool on: false
     signal clicked()
-    width: 48; height: 48; radius: 24
+    // M3 toggle button: round = off, rounded square = on, squarer while pressed
+    width: 48; height: 48; radius: rbMa.pressed ? 10 : on ? 16 : 24
+    Behavior on radius { Spatial { speed: "fast" } }
+    scale: rbMa.pressed ? 0.92 : 1
+    Behavior on scale { Spatial { speed: "fast" } }
     color: on ? Theme.accent : rbMa.containsMouse ? "#40ffffff" : Theme.chipHover
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { Tint {} }
     UiIcon { anchors.centerIn: parent; name: rb.icon; size: 28; color: rb.on ? Theme.onAccent : Theme.fg }
     MouseArea { id: rbMa; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
   }
 
   Row {
+    id: swRow
+    property int down: -1              // pressed tile
     spacing: q.gap
     Repeater {
       model: ["wifi", "bluetooth"]
@@ -34,11 +40,14 @@ Column {
         required property string modelData
         readonly property bool wifi: modelData === "wifi"
         readonly property bool on: wifi ? Networking.wifiEnabled : (q.hub.ad?.enabled ?? false)
-        width: (q.width - q.gap) / 2; height: 68
-        radius: height / 2
+        required property int index
+        width: Theme.squish(index, swRow.down, 2, (q.width - q.gap) / 2, 0.06); height: 68
+        Behavior on width { Spatial { speed: "fast" } }
+        radius: swMa.pressed ? 20 : height / 2
+        Behavior on radius { Spatial { speed: "fast" } }
         color: swMa.containsMouse ? Theme.chipHover : on ? Theme.selBg : Theme.chipBg
-        Behavior on color { ColorAnimation { duration: 140 } }
-        MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; onClicked: q.open(sw.modelData) }
+        Behavior on color { Tint {} }
+        MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; onPressedChanged: swRow.down = pressed ? sw.index : -1; onClicked: q.open(sw.modelData) }
         RoundButton {
           id: swBtn
           x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -67,7 +76,7 @@ Column {
     width: q.width; height: 68
     radius: height / 2
     color: volMa.containsMouse ? Theme.chipHover : Theme.chipBg
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { Tint {} }
     function set(x) { if (audio) audio.volume = Math.max(0, Math.min(1, Math.round(x * 100) / 100)) }
     MouseArea {
       id: volMa
@@ -113,16 +122,21 @@ Column {
   }
 
   Row {
+    id: tileRow
+    property int down: -1              // pressed tile
     spacing: q.gap
     Repeater {
       model: ["monitors", "customize", "layout", "idle"]
       Rectangle {
         id: tile
         required property string modelData
-        width: (q.width - 3 * q.gap) / 4; height: 96
-        radius: Theme.cardRadius
+        required property int index
+        width: Theme.squish(index, tileRow.down, 4, (q.width - 3 * q.gap) / 4); height: 96
+        Behavior on width { Spatial { speed: "fast" } }
+        radius: Theme.morphCard(Theme.cardRadius, tileMa.pressed)
+        Behavior on radius { Spatial { speed: "fast" } }
         color: tileMa.containsMouse ? Theme.chipHover : Theme.chipBg
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { Tint {} }
         UiIcon { x: 12; y: 10; name: q.info(tile.modelData)[1]; size: 28 }
         Column {
           anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 10; bottomMargin: 11 }
@@ -130,26 +144,31 @@ Column {
           UiLabel { width: parent.width; text: q.hub.host.titles[tile.modelData]; font.pixelSize: 14 }
           UiLabel { width: parent.width; dim: true; font.pixelSize: 11; text: q.info(tile.modelData)[2] }
         }
-        MouseArea { id: tileMa; anchors.fill: parent; hoverEnabled: true; onClicked: q.open(tile.modelData) }
+        MouseArea { id: tileMa; anchors.fill: parent; hoverEnabled: true; onPressedChanged: tileRow.down = pressed ? tile.index : -1; onClicked: q.open(tile.modelData) }
       }
     }
   }
 
   Row {
+    id: smallRow
+    property int down: -1              // pressed tile
     spacing: q.gap
     Repeater {
       model: ["power", "keys", "updates"]
       Rectangle {
         id: small
         required property string modelData
-        width: (q.width - 2 * q.gap) / 3; height: 48
-        radius: Theme.cardRadius
+        required property int index
+        width: Theme.squish(index, smallRow.down, 3, (q.width - 2 * q.gap) / 3); height: 48
+        Behavior on width { Spatial { speed: "fast" } }
+        radius: Theme.morphCard(Theme.cardRadius, smallMa.pressed)
+        Behavior on radius { Spatial { speed: "fast" } }
         color: smallMa.containsMouse ? Theme.chipHover : Theme.chipBg
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { Tint {} }
         UiIcon { id: smallIc; x: 12; anchors.verticalCenter: parent.verticalCenter; name: q.info(small.modelData)[1]; size: 24 }
         UiLabel { anchors { left: smallIc.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
                   text: q.hub.host.titles[small.modelData]; font.pixelSize: 14 }
-        MouseArea { id: smallMa; anchors.fill: parent; hoverEnabled: true; onClicked: q.open(small.modelData) }
+        MouseArea { id: smallMa; anchors.fill: parent; hoverEnabled: true; onPressedChanged: smallRow.down = pressed ? small.index : -1; onClicked: q.open(small.modelData) }
       }
     }
   }

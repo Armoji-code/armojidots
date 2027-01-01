@@ -18,7 +18,8 @@ GridView {
   implicitHeight: Math.min(Math.ceil(count / 4) * cellHeight, 440)
   model: host.ctx.wallpapers.filter(f => /\.(jpe?g|png|webp)$/i.test(f))
   clip: true
-  boundsBehavior: Flickable.StopAtBounds
+  boundsBehavior: Flickable.DragAndOvershootBounds
+  Glide { flick: g }
   cellWidth: width / 4
   cellHeight: cellWidth * 0.62 + 26
   delegate: Item {

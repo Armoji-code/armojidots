@@ -1,5 +1,5 @@
 # ── armojidots · swayidle ───────────────────────────
-# Always lock before the system sleeps. The idle timeouts (screensaver,
-# auto-lock, screen off) live in the shell: Screensaver.qml, Idle.qml.
+# Pipes screen before the system sleeps (locked if it asks for a password).
+# The idle timeouts live in the shell: Lock.qml, Idle.qml.
 
 before-sleep '~/.config/sway/scripts/lock.sh'

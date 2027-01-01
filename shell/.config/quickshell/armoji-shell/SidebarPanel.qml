@@ -48,25 +48,25 @@ Item {
 
   // 0 hidden → 1 shown: slides in from its edge
   property real t: 0
-  Behavior on t { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+  Behavior on t { Spatial {} }
   Component.onCompleted: t = Qt.binding(() => p.shown ? 1 : 0)
   onShownChanged: { grabbing = shown; if (shown) termView.forceActiveFocus() }
 
   Rectangle {
     id: glass
-    readonly property real slide: (1 - p.t) * 40
+    readonly property real slide: (1 - p.t) * 80
     // glides between edges/sizes; the slide offset rides on top
     property real gx: p.tx
     property real gy: p.ty
-    Behavior on gx { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
-    Behavior on gy { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
-    Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
-    Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
+    Behavior on gx { Spatial { speed: "slow" } }
+    Behavior on gy { Spatial { speed: "slow" } }
+    Behavior on width { Spatial { speed: "slow" } }
+    Behavior on height { Spatial { speed: "slow" } }
     x: gx + (p.pos === "left" ? -slide : p.pos === "right" ? slide : 0)
     y: gy + (p.pos === "top" ? -slide : p.pos === "bottom" ? slide : 0)
     width: p.tw
     height: p.th
-    opacity: p.t
+    opacity: Math.max(0, Math.min(1, p.t * 1.3))
     visible: p.active
     radius: Theme.n("sidebarRadius", 16)
     clip: true

@@ -54,6 +54,7 @@ Loader {
       readonly property bool shown: UPower.displayDevice.isLaptopBattery
       visible: shown
       script: "power-profile.sh"
+      watch: true
       colors: ({ "power-saver": Theme.col("powerSaver", "#98c379"),
                  "balanced": Theme.col("powerBalanced", "fg"),
                  "performance": Theme.col("powerPerformance", "#e5977b") })

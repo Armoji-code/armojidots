@@ -1,0 +1,4 @@
+#%PAM-1.0
+# One touch, for Lock.qml, which restarts it while the screen is locked (the
+# timeout is so a crashed shell can't keep the reader busy).
+auth  required  pam_fprintd.so  max-tries=1 timeout=30

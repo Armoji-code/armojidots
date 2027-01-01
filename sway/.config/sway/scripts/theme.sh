@@ -528,6 +528,8 @@ color15 #ffffff
 EOF
 
   cava_theme
+  # greeting picture in the new accent (~2 s, in the background; new terminals use it)
+  python3 "$HOME/.config/sway/scripts/fetch.py" build "$ACC" >/dev/null 2>&1 &
 
   # ── sway window borders ──
   cat > "$HOME/.config/sway/colors.conf" <<EOF

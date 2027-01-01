@@ -56,7 +56,9 @@ Item {
       anchors { fill: parent; topMargin: head.height + 8 }
       clip: true
       spacing: 2
-      boundsBehavior: Flickable.StopAtBounds
+      boundsBehavior: Flickable.DragAndOvershootBounds
+      id: view
+      Glide { flick: view }
       model: pg.nets
       delegate: SpotRow {
         required property var modelData

@@ -19,7 +19,12 @@ Rectangle {
   color: popup ? Theme.col("spBg", "bgPop") : ma.containsMouse ? Theme.chipHover : Theme.chipBg
   border.width: critical ? 1 : popup ? Theme.line("spBorder") : 0
   border.color: critical ? Qt.alpha("#e06c75", 0.7) : Theme.col("spBorder", "transparent")
-  Behavior on color { ColorAnimation { duration: 120 } }
+  Behavior on color { Tint {} }
+
+  // keeps the notification's data while the card animates out
+  RetainableLock { object: card.n; locked: true }
+  scale: ma.pressed ? 0.97 : 1
+  Behavior on scale { Spatial { speed: "fast" } }
 
   // popups: 6 s (low 3 s, critical stays; the app's own timeout wins)
   Timer {
@@ -113,6 +118,9 @@ Rectangle {
           width: 26; height: 26
           radius: Theme.ctl(height)
           color: closeMa.containsMouse ? Theme.chipHover : "transparent"
+          scale: closeMa.pressed ? 0.8 : 1
+          Behavior on color { Tint {} }
+          Behavior on scale { Spatial { speed: "fast" } }
           Text {
             anchors.centerIn: parent
             text: "󰅖"

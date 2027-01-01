@@ -5,7 +5,9 @@ import Quickshell
 import Quickshell.Wayland
 
 LazyLoader {
-  active: Notifs.centerOpen
+  id: ld
+  property bool leaving: false          // stays loaded while it slides out
+  active: Notifs.centerOpen || leaving
 
   PanelWindow {
     id: win
@@ -16,14 +18,21 @@ LazyLoader {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
 
-    MouseArea { anchors.fill: parent; onClicked: Notifs.centerOpen = false }
+    // 0 closed → 1 open
+    property real t: 0
+    Component.onCompleted: { ld.leaving = true; t = Qt.binding(() => Notifs.centerOpen ? 1 : 0) }
+    Behavior on t { Spatial {} }
+    onTChanged: if (!Notifs.centerOpen && t <= 0.01) Qt.callLater(() => { if (!Notifs.centerOpen) ld.leaving = false })
+
+    MouseArea { anchors.fill: parent; enabled: Notifs.centerOpen; onClicked: Notifs.centerOpen = false }
 
     Rectangle {
       id: panel
       readonly property real pad: Theme.n("spContentPad", 10) + 4
-      anchors { top: parent.top; right: parent.right; topMargin: 8; rightMargin: 12 }
+      anchors { top: parent.top; right: parent.right; topMargin: 8; rightMargin: 12 - (1 - win.t) * 120 }
       width: 400
       height: Math.min(parent.height - 20, head.height + Math.max(30, list.contentHeight) + 3 * pad)
+      Behavior on height { enabled: win.t > 0.9; Spatial {} }
       radius: Theme.n("spContentRadius", 16) + 4
       color: Theme.col("spBg", "bgPop")
       border.width: Theme.line("spBorder")
@@ -32,9 +41,7 @@ LazyLoader {
       Keys.onEscapePressed: Notifs.centerOpen = false
       MouseArea { anchors.fill: parent }   // swallow clicks
 
-      opacity: 0
-      NumberAnimation on opacity { to: 1; duration: 160; easing.type: Easing.OutCubic }
-      NumberAnimation on anchors.rightMargin { from: -20; to: 12; duration: 180; easing.type: Easing.OutCubic }
+      opacity: Math.max(0, Math.min(1, win.t * 1.3))
 
       Item {
         id: head
@@ -55,7 +62,10 @@ LazyLoader {
           // icon buttons: round = do not disturb (bell-off, lit while on), rounded square = clear
           Rectangle {
             id: dndBtn
-            width: 28; height: 28; radius: 14
+            // M3 toggle: round when off, squarer when on, squarest while pressed
+            width: 28; height: 28; radius: dndMa.pressed ? 6 : Notifs.dnd ? 9 : 14
+            Behavior on radius { Spatial { speed: "fast" } }
+            Behavior on color { Tint {} }
             anchors.verticalCenter: parent.verticalCenter
             color: Notifs.dnd ? Qt.alpha(Theme.accent, dndMa.containsMouse ? 0.42 : 0.3)
                  : dndMa.containsMouse ? Theme.chipHover : Theme.chipBg
@@ -67,7 +77,11 @@ LazyLoader {
           }
           Rectangle {
             id: clrBtn
-            width: 28; height: 28; radius: Theme.ctl(28)
+            width: 28; height: 28; radius: Theme.morph(Theme.ctl(28), clearMa.pressed)
+            Behavior on radius { Spatial { speed: "fast" } }
+            Behavior on color { Tint {} }
+            scale: clearMa.pressed ? 0.88 : 1
+            Behavior on scale { Spatial { speed: "fast" } }
             anchors.verticalCenter: parent.verticalCenter
             opacity: Notifs.count > 0 ? 1 : 0.4
             color: clearMa.containsMouse ? Theme.chipHover : Theme.chipBg
@@ -86,7 +100,19 @@ LazyLoader {
                   leftMargin: panel.pad; rightMargin: panel.pad; bottomMargin: panel.pad }
         clip: true
         spacing: 8
-        model: Notifs.list
+        model: ScriptModel { values: Notifs.list }
+        add: Transition {
+          SpatialCurve { property: "scale"; from: 0.8; to: 1 }
+          Effects { property: "opacity"; from: 0; to: 1 }
+        }
+        displaced: Transition {
+          SpatialCurve { properties: "x,y" }
+          Effects { property: "opacity"; to: 1 }
+        }
+        remove: Transition {
+          Effects { property: "x"; to: list.width; speed: "slow" }
+          Effects { property: "opacity"; to: 0 }
+        }
         boundsBehavior: Flickable.StopAtBounds
         delegate: NotifCard {
           required property var modelData

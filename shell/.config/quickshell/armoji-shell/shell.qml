@@ -15,6 +15,5 @@ ShellRoot {
   Sidebar {}
   NotifPopups {}
   NotifCenter {}
-  Lock { id: lock }
-  Screensaver { locked: lock.locked }
+  Lock {}
 }

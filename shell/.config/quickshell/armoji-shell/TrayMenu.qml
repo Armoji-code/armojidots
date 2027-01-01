@@ -29,7 +29,7 @@ PopupWindow {
   QsMenuOpener { id: op; menu: pw.shown }
 
   property real t: 0
-  NumberAnimation on t { from: 0; to: 1; duration: Theme.animMs; easing.type: Easing.OutCubic }
+  Spatial on t { from: 0; to: 1 }
 
   Rectangle {
     id: box
@@ -37,7 +37,11 @@ PopupWindow {
     width: parent.width
     // pinned to the end of the fixed window nearest the icon
     y: pw.side === "above" ? pw.height - height + (1 - pw.t) * 6 : (1 - pw.t) * -6
-    opacity: pw.t
+    // unrolls from the icon it belongs to
+    opacity: Math.min(1, pw.t * 1.5)
+    scale: 0.85 + 0.15 * Math.min(1, pw.t)
+    transformOrigin: pw.side === "above" ? Item.Bottom : pw.side === "left" ? Item.TopRight : pw.side === "right" ? Item.TopLeft : Item.Top
+    Behavior on height { enabled: pw.t > 0.9; Spatial {} }     // submenus
     height: Math.min(col.implicitHeight + 12, pw.height - 8)
     radius: rowR > 0 ? rowR + 6 : 0
     color: Qt.alpha(Theme.c.bg ?? "#121212", 0.96)
@@ -73,8 +77,10 @@ PopupWindow {
             Rectangle {
               visible: !e.sep
               anchors.fill: parent
-              radius: box.rowR
+              radius: Theme.morph(box.rowR, ma.pressed)
               color: ma.containsMouse && e.on ? Theme.chipHover : "transparent"
+              Behavior on color { Tint {} }
+              Behavior on radius { Spatial { speed: "fast" } }
             }
             Row {
               visible: !e.sep

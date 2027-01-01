@@ -60,7 +60,9 @@ Item {
       anchors { fill: parent; topMargin: head.height + 8 }
       clip: true
       contentHeight: col.height
-      boundsBehavior: Flickable.StopAtBounds
+      boundsBehavior: Flickable.DragAndOvershootBounds
+      id: view
+      Glide { flick: view }
       Column {
         id: col
         width: parent.width

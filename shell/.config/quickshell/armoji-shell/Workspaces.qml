@@ -75,49 +75,85 @@ Item {
         required property bool leaving
         readonly property bool act: wsr.activeName === name && !leaving
         readonly property var w: wsr.ws(name)
-        // 0..1 grow factor: starts at 0, follows `leaving`, removes itself at 0
+        // 0..1 grow factor (springs a bit past 1): starts at 0, follows
+        // `leaving`, removes itself at 0
         property real f: 0
+        readonly property real g: Math.max(0, f)
         Component.onCompleted: f = Qt.binding(() => d.leaving ? 0 : 1)
-        Behavior on f { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
-        onFChanged: if (leaving && f === 0) Qt.callLater(wsr.drop, name)
+        Behavior on f { Spatial {} }
+        onFChanged: if (leaving && f <= 0) Qt.callLater(wsr.drop, name)
         onActChanged: if (act) hl.target = d
         TextMetrics { id: tm; text: wsr.label(d.name); font.family: Theme.n("numFont", Theme.font); font.pixelSize: Theme.n("wsSize", Theme.fontSize); font.letterSpacing: Theme.ls(Theme.fontSize) }
         readonly property real fullW: Math.max(Theme.iconRound ? Theme.chipHeight : 0,
                                                tm.advanceWidth + 2 * (Theme.iconRound ? 2 : 7))
         // length along the bar (width, or height on vertical bars)
-        readonly property real btnWidth: (wsr.vert ? Theme.chipHeight : fullW) * f
-        width: wsr.vert ? Theme.chipHeight : (fullW + Theme.spacing) * f
-        height: wsr.vert ? (Theme.chipHeight + Theme.spacing) * f : Theme.chipHeight
-        opacity: f
+        readonly property real fullLen: wsr.vert ? Theme.chipHeight : fullW
+        readonly property real btnWidth: fullLen * g
+        width: wsr.vert ? Theme.chipHeight : (fullW + Theme.spacing) * g
+        height: wsr.vert ? (Theme.chipHeight + Theme.spacing) * g : Theme.chipHeight
+        opacity: Math.min(1, g)
 
         Rectangle {
-          width: wsr.vert ? parent.width : d.btnWidth
-          height: wsr.vert ? d.btnWidth : parent.height
+          // shrinks in both directions: a thin full-height sliver would poke
+          // out of the pill's round end
+          readonly property real across: Theme.chipHeight * Math.min(1, d.g) * give
+          property real give: mouse.pressed ? 0.8 : 1
+          Behavior on give { Spatial { speed: "fast" } }
+          width: wsr.vert ? across : d.btnWidth
+          height: wsr.vert ? d.btnWidth : across
+          x: wsr.vert ? (Theme.chipHeight - across) / 2 : 0
+          y: wsr.vert ? 0 : (Theme.chipHeight - across) / 2
           radius: Theme.iconRound ? Math.min(width, height) / 2 : Math.min(Theme.chipRadius, Math.min(width, height) / 2)
           color: mouse.containsMouse && !d.act ? Theme.chipHover
                : d.w?.urgent ? Theme.col("wsUrgentBg", "transparent") : Theme.col("wsBg", "transparent")
-          Behavior on color { ColorAnimation { duration: Theme.animMs } }
+          Behavior on color { Tint {} }
           MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: d.w?.activate() }
         }
       }
     }
   }
 
-  // ── layer 2: highlight, glued to the active button ──
+  // ── layer 2: highlight ──
+  // Animates to where the active button will END UP (leaving slots count as
+  // gone) on the same kind of springs as the slots, and is clamped to the row: chasing
+  // the button's live position lagged behind and stuck out of the shrinking pill.
   Rectangle {
     id: hl
     property Item target: null
+    readonly property real rowLen: wsr.vert ? wsr.implicitHeight : wsr.implicitWidth
+    readonly property real endPos: {
+      let p = 0
+      for (let i = 0; i < bgRep.count; i++) {
+        const it = bgRep.itemAt(i)
+        if (!it) continue
+        if (it === target) break
+        if (!it.leaving) p += it.fullLen + Theme.spacing
+      }
+      return p
+    }
+    // its two edges run on their own springs, the leading one faster: the
+    // highlight stretches toward the new workspace, then pulls together
+    readonly property real endLen: target ? target.fullLen : 0
+    property bool forward: true
+    property bool ready: false
+    property real a: 0
+    property real b: 0
+    function go() { forward = endPos + endLen >= b; a = endPos; b = endPos + endLen; if (target) Qt.callLater(() => ready = true) }
+    onEndPosChanged: go()
+    onEndLenChanged: go()
+    Behavior on a { enabled: hl.ready; Spatial { speed: hl.forward ? "default" : "fast" } }
+    Behavior on b { enabled: hl.ready; Spatial { speed: hl.forward ? "fast" : "default" } }
+    readonly property real pos: Math.min(a, b)
+    readonly property real len: Math.max(Theme.chipHeight * 0.6, b - a)
+    readonly property real shownLen: Math.min(len, rowLen)
+    readonly property real shownPos: Math.max(0, Math.min(pos, rowLen - shownLen))
     visible: target !== null
-    x: target && !wsr.vert ? target.x : 0
-    y: target && wsr.vert ? target.y : 0
-    width: wsr.vert ? Theme.chipHeight : target ? target.btnWidth : 0
-    height: wsr.vert ? (target ? target.btnWidth : 0) : Theme.chipHeight
+    x: wsr.vert ? 0 : shownPos
+    y: wsr.vert ? shownPos : 0
+    width: wsr.vert ? Theme.chipHeight : shownLen
+    height: wsr.vert ? shownLen : Theme.chipHeight
     radius: Theme.iconRound ? Math.min(width, height) / 2 : Math.min(Theme.chipRadius, Math.min(width, height) / 2)
     color: Qt.alpha(Theme.col("wsActiveBg", "accent"), Theme.n("wsActiveBgAlpha", 0.35))
-    Behavior on x { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
-    Behavior on width { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
-    Behavior on y { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
-    Behavior on height { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
   }
 
   // ── layer 3: numbers, same widths as layer 1 so they line up ──
@@ -131,7 +167,7 @@ Item {
         required property string name
         // mirror the matching background item's animated width
         readonly property Item bg: { bgRep.count; return bgRep.itemAt(index) }
-        readonly property real f: bg ? bg.f : 0
+        readonly property real f: bg ? bg.g : 0
         readonly property var w: wsr.ws(name)
         width: bg ? bg.width : 0
         height: bg ? bg.height : 0
@@ -143,15 +179,18 @@ Item {
           readonly property real len: l.bg ? l.bg.btnWidth : 0
           x: Math.round((wsr.vert ? Theme.chipHeight : len) / 2 - (nm.tightBoundingRect.x + nm.tightBoundingRect.width / 2))
           y: Math.round((wsr.vert ? len : Theme.chipHeight) / 2 - (baselineOffset + nm.tightBoundingRect.y + nm.tightBoundingRect.height / 2))
-          opacity: l.f
-          scale: l.f
+          opacity: Math.min(1, l.f)
+          // the active number pops
+          property real pop: l.bg?.act ? 1.12 : 1
+          Behavior on pop { Spatial { speed: "fast" } }
+          scale: l.f * pop
           text: wsr.label(l.name)
           color: l.w?.urgent ? Theme.col("wsUrgentFg", "#e06c75")
                : l.bg?.act ? Theme.col("wsActiveFg", "#ffffff") : Theme.col("wsFg", "muted")
           font.family: Theme.n("numFont", Theme.font)
           font.pixelSize: Theme.n("wsSize", Theme.fontSize)
           font.letterSpacing: Theme.ls(Theme.fontSize)
-          Behavior on color { ColorAnimation { duration: Theme.animMs } }
+          Behavior on color { Tint {} }
         }
       }
     }

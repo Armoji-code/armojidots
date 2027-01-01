@@ -30,8 +30,7 @@ Rectangle {
           target: ic
           side: BarConfig.popSide
           hovered: ma.containsMouse && !menu.active
-          text: [ic.modelData.tooltipTitle || ic.modelData.title, ic.modelData.tooltipDescription]
-            .filter(s => s).join("<br>")
+          text: ic.modelData.tooltipTitle || ic.modelData.title
         }
         LazyLoader {
           id: menu

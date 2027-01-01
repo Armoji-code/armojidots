@@ -10,8 +10,8 @@ Chip {
   readonly property bool shown: dev.isLaptopBattery   // BarWidget collapses the slot
   visible: shown
   function hm(s) { const h = Math.floor(s / 3600), mm = Math.round(s % 3600 / 60); return (h ? h + "h " : "") + mm + "m" }
-  tip: charging ? (dev.timeToFull > 0 ? hm(dev.timeToFull) + " to full" : "charging")
-       : dev.timeToEmpty > 0 ? hm(dev.timeToEmpty) + " left" : ""
+  tip: "Battery: " + (dev.state === UPowerDeviceState.FullyCharged ? "full" : charging ? (dev.timeToFull > 0 ? hm(dev.timeToFull) + " to full" : "charging")
+       : dev.timeToEmpty > 0 ? hm(dev.timeToEmpty) + " left" : "not charging")
   text: (charging ? "󰂄" : ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"][Math.min(4, Math.floor(p / 20))])
         + " " + Math.round(p) + "%"
   fg: charging ? Theme.col("batteryCharging", "#98c379")

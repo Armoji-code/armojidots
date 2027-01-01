@@ -23,10 +23,13 @@ Rectangle {
   height: ic + 16
   radius: Theme.cardRadius
   readonly property bool sel: on
-  color: sel ? Theme.selBg : cursor || ma.containsMouse ? Theme.chipHover : "transparent"
+  property bool slider: false         // the list draws one sliding cursor itself
+  scale: ma.pressed ? 0.98 : 1
+  Behavior on scale { Spatial { speed: "fast" } }
+  color: sel ? Theme.selBg : cursor && !slider || ma.containsMouse ? Theme.chipHover : "transparent"
   border.width: 1
-  border.color: sel || cursor && !dotted ? Theme.selBorder : "transparent"
-  Behavior on color { ColorAnimation { duration: 140 } }
+  border.color: sel || cursor && !dotted && !slider ? Theme.selBorder : "transparent"
+  Behavior on color { Tint {} }
   UiIcon {
     id: rowIcon
     x: 12 + row.inset
@@ -66,6 +69,9 @@ Rectangle {
     visible: row.dotted && row.cursor
     anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
     width: 6; height: 6; radius: 3
+    // pops in on the row the cursor lands on
+    scale: visible ? 1 : 0
+    Behavior on scale { Spatial { speed: "fast" } }
     color: Theme.accent
   }
   Text {

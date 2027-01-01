@@ -31,6 +31,8 @@ Rectangle {
     color: Theme.muted
     font.family: "JetBrainsMono Nerd Font"
     font.pixelSize: 14
+    rotation: pop.opened ? 180 : 0
+    Behavior on rotation { Spatial { speed: "fast" } }
   }
   MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pop.open() }
 
@@ -40,6 +42,12 @@ Rectangle {
     width: d.width
     height: Math.min(list.contentHeight + 8, 240)
     padding: 4
+    transformOrigin: Popup.Top
+    enter: Transition {
+      Spatial { property: "scale"; from: 0.8; to: 1 }
+      Effects { property: "opacity"; from: 0; to: 1; speed: "fast" }
+    }
+    exit: Transition { Effects { property: "opacity"; to: 0; speed: "fast" } }
     background: Rectangle {
       radius: Theme.ctlRadius + 4
       color: Qt.alpha(Theme.c.bg ?? "#121212", 0.96)
@@ -49,7 +57,8 @@ Rectangle {
     contentItem: ListView {
       id: list
       clip: true
-      boundsBehavior: Flickable.StopAtBounds
+      boundsBehavior: Flickable.DragAndOvershootBounds
+      Glide { flick: list }
       model: d.options
       Component.onCompleted: positionViewAtIndex(Math.max(0, d.current), ListView.Center)
       delegate: Rectangle {

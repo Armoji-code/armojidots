@@ -39,6 +39,7 @@ Item {
           height: 96
           sel: active
           hover: cardMa.containsMouse
+          pressed: cardMa.pressed
           Column {
             anchors { fill: parent; margins: 14 }
             spacing: 6

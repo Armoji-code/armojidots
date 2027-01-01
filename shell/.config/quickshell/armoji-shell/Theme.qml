@@ -80,8 +80,20 @@ Singleton {
   }
   FileView { path: t.iconFile; printErrors: false; onLoaded: t.colorIcons = text().trim() === "1" }
 
-  // one knob for every animation in the bar
-  readonly property int animMs: 220
+  // Motion is Material 3 Expressive: Spatial.qml (springs: position, size,
+  // shape), Effects.qml (opacity) and Tint.qml (color).
+  // Shape morph while pressed: round controls go squarer (M3: full → small),
+  // square-ish cards go rounder; packs with sharp corners stay sharp
+  function morph(rest, pressed) { return pressed ? Math.min(rest, Math.max(6, rest * 0.45)) : rest }
+  function morphCard(rest, pressed) { return pressed ? rest * 2 : rest }
+  // Button group: the pressed one (index `p`, -1 = none) of `n` grows by
+  // `ratio` (M3: 15 %) and its neighbours give up exactly that much
+  function squish(i, p, n, w, ratio) {
+    if (p < 0 || n < 2) return w
+    const g = w * (ratio ?? 0.15)
+    if (i === p) return w + g
+    return Math.abs(i - p) !== 1 ? w : w - (p === 0 || p === n - 1 ? g : g / 2)
+  }
 
   function parse(view) { try { return JSON.parse(view.text()) } catch (e) { return null } }
   FileView {

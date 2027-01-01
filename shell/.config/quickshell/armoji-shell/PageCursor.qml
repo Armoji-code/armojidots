@@ -39,6 +39,7 @@ Item {
           width: (col.width - 20) / 3; height: 52
           sel: modelData === pg.active
           hover: cm.containsMouse
+          pressed: cm.pressed
           UiLabel { anchors { fill: parent; margins: 14 } verticalAlignment: Text.AlignVCenter; text: card.modelData.replace(/[-_]/g, " ") }
           MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: pg.set(card.modelData, pg.size) }
         }

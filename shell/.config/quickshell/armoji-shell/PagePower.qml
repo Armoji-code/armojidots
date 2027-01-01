@@ -6,9 +6,10 @@ import Quickshell
 Item {
   id: pw
   required property var host
-  implicitWidth: row.implicitWidth
+  implicitWidth: acts.length * 136 + (acts.length - 1) * row.spacing
   implicitHeight: row.implicitHeight
   property string armed: ""
+  property int down: -1                // pressed button: grows, its neighbours give way
   Timer { id: disarm; interval: 3000; onTriggered: pw.armed = "" }
 
   readonly property var acts: [
@@ -27,8 +28,11 @@ Item {
       UiCard {
         id: b
         required property var modelData
+        required property int index
         readonly property bool isArmed: pw.armed === modelData[0]
-        width: 136
+        width: Theme.squish(index, pw.down, pw.acts.length, 136)
+        Behavior on width { Spatial { speed: "fast" } }
+        radius: Theme.morphCard(Theme.cardRadius, isArmed || bMa.pressed)      // armed = a different shape too
         height: 140
         hover: bMa.containsMouse
         color: isArmed ? Qt.alpha("#e06c75", 0.3) : hover ? Theme.chipHover : Theme.chipBg
@@ -42,6 +46,7 @@ Item {
           id: bMa
           anchors.fill: parent
           hoverEnabled: true
+          onPressedChanged: if (pressed) pw.down = b.index; else if (pw.down === b.index) pw.down = -1
           onClicked: {
             if (b.modelData[3] && !b.isArmed) { pw.armed = b.modelData[0]; disarm.restart(); return }
             pw.host.close()

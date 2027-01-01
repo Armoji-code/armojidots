@@ -3,9 +3,11 @@
 #  - Low battery notifications at 20/10/5%, only while discharging; each
 #    fires once per discharge cycle. They close after 10 s, and right away
 #    when you plug in.
-#  - Power profile follows the power state, on transitions only (so a
-#    profile picked by hand stays until the next plug/unplug/low):
-#    charging → performance, on battery → balanced, ≤20% → power saver.
+#  - Power profile follows the power state: charging → performance, on
+#    battery → balanced, ≤20% → power saver. A pick from the bar pill
+#    (power-profile.sh writes it to $MANUAL) wins until the next
+#    plug/unplug/low. The wanted profile is re-applied whenever something
+#    else changes it (TLP on resume/AC change, firmware).
 
 # one per login: a copy left over from an earlier sway session keeps the lock
 # (and keeps working), so a new session's copy doesn't double every warning
@@ -15,6 +17,7 @@ flock -n 9 || exit 0
 BAT=${BAT:-$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)}   # env overrides: testing
 [ -n "$BAT" ] || exit 0
 PP=${PP:-/sys/firmware/acpi/platform_profile}   # low-power / balanced / performance
+MANUAL=${MANUAL:-${XDG_RUNTIME_DIR:-/tmp}/power-profile.manual}
 
 n20=0; n10=0; n5=0
 nid=""        # id of the battery notification on screen (replaced, not stacked)
@@ -54,13 +57,15 @@ while :; do
   fi
 
   if [ "$new" != "$state" ]; then
-    case "$new" in
-      ac)  profile performance ;;
-      bat) profile balanced ;;
-      low) profile low-power ;;
-    esac
+    rm -f "$MANUAL"   # a transition ends a manual pick
     state=$new
   fi
+  want=$(cat "$MANUAL" 2>/dev/null) || case "$new" in
+    ac)  want=performance ;;
+    bat) want=balanced ;;
+    low) want=low-power ;;
+  esac
+  [ "$(cat "$PP" 2>/dev/null)" = "$want" ] || profile "$want"
 
   sleep 5
 done

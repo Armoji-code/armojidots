@@ -15,6 +15,42 @@ function __armoji_tier
     end
 end
 
+# The fetch as set up in Spotlight › Customize › Fetch (built by fetch.py).
+# Pictures are for kitty, which plays animated ones by itself; other terminals
+# get fetch.py's text version.
+function __armoji_logo
+    set -l d ~/.config/armoji-shell/fetch
+    if not test -f $d/kind
+        command fastfetch $argv
+        return
+    end
+    read -l kind rows lines <$d/kind
+    if test "$kind" != image
+        command fastfetch -c $d/config.jsonc $argv
+    else if not test "$TERM" = xterm-kitty; or not type -q kitten
+        command fastfetch -c $d/fallback.jsonc $argv
+    else if contains -- top $argv
+        # fastfetch can't put a kitty-icat logo on top
+        kitten icat --align left $d/logo.png
+        command fastfetch -c $d/config.jsonc --logo none
+    else
+        command fastfetch -c $d/config.jsonc
+        # the picture may be taller than the info: continue below it
+        for i in (seq (math "max(0, $rows - $lines)"))
+            echo
+        end
+    end
+end
+
+# typed by hand it looks the same; with arguments it's plain fastfetch
+function fastfetch
+    if count $argv >/dev/null
+        command fastfetch $argv
+    else
+        __armoji_logo
+    end
+end
+
 function __armoji_fetch
     switch (__armoji_tier)
         case mini
@@ -22,9 +58,9 @@ function __armoji_fetch
             # refresh on a shell restart, so a colored line went stale)
         case stacked
             # cramped: logo on top, specs below so they don't collide
-            fastfetch --logo-position top
+            __armoji_logo --logo-position top
         case '*'
-            fastfetch
+            __armoji_logo
     end
 end
 
@@ -38,6 +74,10 @@ function __armoji_greeting_winch --on-signal WINCH
     set -g __armoji_greeting_tier $t
     printf '\033[2J\033[H'
     __armoji_fetch
+    # a repaint first moves up over the prompt's extra lines: make room
+    for i in (fish_prompt)[2..]
+        echo
+    end
     commandline -f repaint
 end
 
