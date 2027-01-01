@@ -1,0 +1,203 @@
+--- a/LoginScreen.qml
++++ b/LoginScreen.qml
+@@ -47,26 +47,120 @@
+     property string userIcon: ""
+     property bool userNeedsPassword: true
+ 
++    // ── armojidots: fingerprint first, Enter to type ──
++    // An empty password asks PAM for a finger (/etc/pam.d/sddm, 5 s a go), so
++    // that is sent over and over until one matches. SDDM can't cancel a try
++    // and silently drops a login sent during one: a typed password waits in
++    // `queued` for the running try to end.
++    property bool typing: false
++    readonly property bool fingerMode: !typing && foundUsers && userNeedsPassword
++    property string inFlight: ""       // "" | finger | password
++    property var queued: null          // typed password waiting its turn
++    property int quick: 0              // tries in a row that ended at once: misses, no reader
++    property int rounds: 0             // tries nobody touched: rest after 10 min
++    property double sentAt: 0
++
++    function listen() {
++        if (!ready || !fingerMode || inFlight !== "" || gapTimer.running || state === "selectingUser" || userName === "")
++            return;
++        inFlight = "finger";
++        sentAt = Date.now();
++        watchdog.interval = 12000;
++        watchdog.restart();
++        sddm.login(userName, "", sessionIndex);
++    }
++    function sendPassword() {
++        inFlight = "password";
++        watchdog.interval = 8000;
++        watchdog.restart();
++        sddm.login(foundUsers ? userName : userInput.text, queued, sessionIndex);
++    }
++    function startTyping(text) {
++        typing = true;
++        loginMessage.clear();
++        password.text = text;
++        resetFocus();
++    }
++    function startFinger() {
++        typing = false;
++        quick = 0;
++        rounds = 0;
++        password.text = "";
++        loginMessage.clear();
++        resetFocus();
++        listen();
++    }
++    onFingerModeChanged: if (fingerMode) listen()
++    onUserNameChanged: { quick = 0; listen(); }
++    // not before the last user and session are restored, or a tap would
++    // start the wrong desktop
++    property bool ready: false
++    Timer { running: true; interval: 500; onTriggered: { loginScreen.ready = true; loginScreen.listen(); } }
++
++    // the helper of the last try needs a moment to go away
++    Timer {
++        id: gapTimer
++        interval: 400
++        onTriggered: loginScreen.queued !== null ? loginScreen.sendPassword() : loginScreen.rounds < 120 ? loginScreen.listen() : undefined
++    }
++    // no answer at all: it was dropped, send again
++    Timer {
++        id: watchdog
++        onTriggered: {
++            loginScreen.inFlight = "";
++            gapTimer.restart();
++        }
++    }
++
+     function login() {
+         var user = foundUsers ? userName : userInput.text;
+-        if (user && user !== "") {
+-            safeStateChange("authenticating");
+-            sddm.login(user, password.text, sessionIndex);
+-        } else {
++        if (!user) {
+             loginMessage.warn(textConstants.promptUser || "Enter your user!", "error");
++            return;
+         }
++        if (password.text === "" && foundUsers && userNeedsPassword) {
++            startFinger();
++            return;
++        }
++        safeStateChange("authenticating");
++        queued = password.text;
++        if (inFlight === "" && !gapTimer.running)
++            sendPassword();
+     }
+     Connections {
+         function onLoginSucceeded() {
++            watchdog.stop();
++            gapTimer.stop();
+             loginContainer.scale = 0.0;
+         }
+         function onLoginFailed() {
+-            safeStateChange("normal");
+-            loginMessage.warn(textConstants.loginFailed || "Login failed", "error");
+-            password.text = "";
++            var was = loginScreen.inFlight;
++            watchdog.stop();
++            loginScreen.inFlight = "";
++            if (was === "password") {
++                loginScreen.queued = null;
++                safeStateChange("normal");
++                loginMessage.warn(textConstants.loginFailed || "Login failed", "error");
++                password.text = "";
++            } else if (Date.now() - loginScreen.sentAt < 4000) {
++                loginScreen.rounds = 0;
++                if (++loginScreen.quick >= 5 && loginScreen.fingerMode) {
++                    loginScreen.startTyping("");
++                    loginMessage.warn("Fingerprint isn't working, type your password", "error");
++                } else if (loginScreen.fingerMode) {
++                    loginMessage.warn("Not recognised, try again", "error");
++                }
++            } else {
++                loginScreen.quick = 0;
++                loginScreen.rounds++;
++                if (loginScreen.fingerMode)
++                    loginMessage.clear();
++            }
++            gapTimer.restart();
+         }
+         function onInformationMessage(message) {
+-            loginMessage.warn(message, "error");
++            if (loginScreen.inFlight !== "finger")
++                loginMessage.warn(message, "error");
+         }
+         target: sddm
+     }
+@@ -90,7 +184,9 @@
+         if (!loginScreen.foundUsers) {
+             userInput.input.forceActiveFocus();
+         } else {
+-            if (loginScreen.userNeedsPassword) {
++            if (loginScreen.fingerMode) {
++                fingerHint.forceActiveFocus();
++            } else if (loginScreen.userNeedsPassword) {
+                 password.input.forceActiveFocus();
+             } else {
+                 loginButton.forceActiveFocus();
+@@ -294,7 +390,7 @@
+                 id: loginArea
+                 height: Config.passwordInputHeight * Config.generalScale
+                 spacing: Config.loginButtonMarginLeft
+-                visible: loginScreen.state !== "authenticating"
++                visible: loginScreen.state !== "authenticating" && !loginScreen.fingerMode
+ 
+                 Component.onCompleted: {
+                     anchors.top = activeUserName.bottom;
+@@ -362,6 +458,42 @@
+                 }
+             }
+ 
++            Column {
++                id: fingerHint
++                visible: loginScreen.fingerMode && loginScreen.state !== "authenticating"
++                anchors.top: activeUserName.bottom
++                anchors.topMargin: Config.passwordInputMarginTop
++                anchors.horizontalCenter: loginArea.horizontalCenter
++                spacing: 4
++                Text {
++                    anchors.horizontalCenter: parent.horizontalCenter
++                    text: loginScreen.rounds < 120 ? "Touch the fingerprint reader" : "Press Space to use the fingerprint reader"
++                    color: Config.passwordInputContentColor
++                    font.family: Config.passwordInputFontFamily
++                    font.pixelSize: Math.max(8, (Config.passwordInputFontSize + 2) * Config.generalScale)
++                }
++                Text {
++                    anchors.horizontalCenter: parent.horizontalCenter
++                    text: "Enter to type your password"
++                    color: Config.passwordInputContentColor
++                    opacity: 0.6
++                    font.family: Config.passwordInputFontFamily
++                    font.pixelSize: Math.max(8, Config.passwordInputFontSize * Config.generalScale)
++                }
++                Keys.onPressed: event => {
++                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
++                        loginScreen.startTyping("");
++                        event.accepted = true;
++                    } else if (event.key === Qt.Key_Space && loginScreen.rounds >= 120) {
++                        loginScreen.startFinger();
++                        event.accepted = true;
++                    } else if (event.text && event.text.charCodeAt(0) > 32 && event.text.charCodeAt(0) !== 127 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
++                        loginScreen.startTyping(event.text);   // just started typing
++                        event.accepted = true;
++                    }
++                }
++            }
++
+             Spinner {
+                 id: spinner
+                 visible: loginScreen.state === "authenticating"
+@@ -389,7 +521,7 @@
+                 color: Config.warningMessageNormalColor
+                 visible: text !== "" && loginScreen.state !== "authenticating" && (capslockWarning ? loginScreen.userNeedsPassword : true)
+                 opacity: visible ? 1.0 : 0.0
+-                anchors.top: loginArea.bottom
++                anchors.top: loginScreen.fingerMode ? fingerHint.bottom : loginArea.bottom
+                 anchors.topMargin: visible ? Config.warningMessageMarginTop : 0
+ 
+                 Component.onCompleted: {
