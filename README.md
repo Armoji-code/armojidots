@@ -83,6 +83,51 @@ Then log out and choose **SwayFX** in your display manager.
 ./install.sh --uninstall   # unlink everything and restore your old configs
 ```
 
+### Fingerprint (optional)
+
+`./install.sh --fingerprint` installs `fprintd`, enrolls your right index
+finger if none is enrolled, then asks separately about:
+
+- **sudo:** touch the reader in a terminal; after 10 seconds or 3 misses it
+  asks for the password.
+- **Login screen (SDDM with SilentSDDM):** touch to log in, Enter to type the
+  password.
+
+The lock screen uses an enrolled finger without this step, when `/idle` is set
+to ask for a password. Run the command again if a SilentSDDM update brings back
+the plain login screen. The Goodix `27c6:55a4` reader needs the AUR driver
+`libfprint-goodix55b4`, which the script offers to install; read that package's
+notes first, and don't flash the reader's firmware.
+
+### Mango instead of SwayFX (optional)
+
+The installer sets up SwayFX. The same shell also runs on
+[Mango](https://mangowm.github.io); its config is included but not
+linked for you:
+
+```sh
+sudo pacman -S mangowm       # or from the AUR
+mkdir -p ~/.config/mango
+stow --no-folding mango      # from ~/dotfiles
+```
+
+Then choose Mango in your display manager. Your own settings go in
+`~/.config/mango/user.conf`, which isn't tracked, for example:
+
+```ini
+xkb_rules_layout=us,lt
+xkb_rules_options=grp:alt_shift_toggle
+```
+
+To undo it: `stow -D mango`.
+
+### What isn't in the repo
+
+Your choices made in Spotlight (`~/.local/state/armojidots`), monitor layout,
+keyboard layouts and enrolled fingers stay on each PC.
+
+### Uninstalling
+
 Uninstalling removes the links and everything the installer added, then
 restores the backed-up files. Packages are kept; the uninstaller lists them so
 you can remove the ones you don't need.
@@ -174,6 +219,9 @@ shell picks up the changes by itself.
 | `waybar/` | Helper scripts used by the bar (layout, media, power profile, blue-light) |
 | `elephant/` | App search backend config (Spotlight) |
 | `assets/` | Icon theme archive and screenshots |
+| `extras/` | Wallpapers and cursors, copied to `~/Pictures/Wallpapers` and `~/Themes` |
+| `fingerprint/` | Opt-in fingerprint setup for sudo and the login screen |
+| `mango/` | Mango config (optional, see Install) |
 
 Generated files (colors, style tokens, the greeting logo)
 are written by `theme.sh` / `install.sh` and are not tracked.
@@ -182,10 +230,14 @@ are written by `theme.sh` / `install.sh` and are not tracked.
 
 - [SwayFX](https://github.com/wlrfx/swayfx), [Quickshell](https://quickshell.org),
   [elephant](https://github.com/abenz1267/elephant)
-- [Slot-Multicolor-Dark-Icons](https://github.com/L4ki/Slot-Plasma-Themes) by L4ki (bundled, GPL-3.0), Bibata cursor
+- [Slot-Multicolor-Dark-Icons](https://github.com/L4ki/Slot-Plasma-Themes) by L4ki (bundled, GPL-3.0), MacTahoe cursors by vinceliuice (bundled, GPL-3.0), Bibata cursor
 - Fonts: Inter, Roboto, Geist, JetBrains Mono Nerd Font, Bitcount Grid Single
 
 ## License
 
 [MIT](LICENSE). The bundled icon theme keeps its own license (GPL-3.0, see
-[`assets/LICENSE-Slot-Icons`](assets/LICENSE-Slot-Icons)).
+[`assets/LICENSE-Slot-Icons`](assets/LICENSE-Slot-Icons)), and so do the
+MacTahoe cursors (GPL-3.0, `LICENSE` in each folder). The wallpapers and the
+spinning Tux (`fastfetch/.config/fastfetch/tux.png`) are not covered by the MIT
+license: they belong to their artists. If one is yours and you want it removed,
+open an issue.
