@@ -32,7 +32,7 @@ Scope {
   property var ctx: ({ home: Quickshell.env("HOME"), style: "material", packs: {}, wallpapers: [], tools: [] })
 
   // page in the box: "" (results) | hub | wifi | bluetooth | monitors |
-  // customize (+ its tabs: style colors wallpaper fonts cursor icons fetch) | idle |
+  // customize (+ its tabs: style colors wallpaper fonts cursor icons fetch rgb) | idle |
   // layout | power | keys | updates | term:<cmd>
   property string page: ""
   property string termTitle: ""
@@ -42,7 +42,7 @@ Scope {
   readonly property bool busy: isTerm && (pageObj?.busy ?? false)
   readonly property var titles: ({ hub: "Settings", wifi: "Wi-Fi", bluetooth: "Bluetooth", monitors: "Monitors",
     customize: "Customize", style: "Customize", colors: "Customize", wallpaper: "Customize", fonts: "Customize",
-    cursor: "Customize", icons: "Customize", fetch: "Customize", idle: "Idle", layout: "Layout", power: "Power", keys: "Shortcuts",
+    cursor: "Customize", icons: "Customize", fetch: "Customize", rgb: "Customize", idle: "Idle", layout: "Layout", power: "Power", keys: "Shortcuts",
     updates: "Updates", audio: "Audio" })
   readonly property string pageTitle: isTerm ? termTitle : titles[page] ?? ""
   // Enter on a page runs the typed argument (/colors ruby) — the first
@@ -398,7 +398,7 @@ Scope {
               // the look tabs share one Customize page (it picks the tab from sp.page)
               sourceComponent: ({ hub: hubC, wifi: wifiC, bluetooth: btC, monitors: monC, customize: custC,
                                   style: custC, colors: custC, wallpaper: custC, fonts: custC, cursor: custC,
-                                  icons: custC, fetch: custC, idle: idleC, audio: audioC, layout: layoutC, power: powerC, keys: keysC,
+                                  icons: custC, fetch: custC, rgb: custC, idle: idleC, audio: audioC, layout: layoutC, power: powerC, keys: keysC,
                                   updates: updC })[sp.page] ?? (sp.isTerm ? termC : null)
               onLoaded: sp.pageObj = item
               // back to results: the search pill takes the keys again

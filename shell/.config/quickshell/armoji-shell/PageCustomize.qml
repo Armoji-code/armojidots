@@ -6,7 +6,7 @@ import QtQuick
 Item {
   id: pg
   required property var host
-  readonly property var tabs: ["style", "colors", "wallpaper", "fonts", "cursor", "icons", "fetch"]
+  readonly property var tabs: ["style", "colors", "wallpaper", "fonts", "cursor", "icons", "fetch", "rgb"]
   readonly property string tab: tabs.includes(host.page) ? host.page : "style"
   implicitWidth: Math.max(seg.implicitWidth, body.item?.implicitWidth ?? 0)
   implicitHeight: seg.height + 16 + (body.item?.implicitHeight ?? 0)
@@ -15,7 +15,7 @@ Item {
     id: seg
     // centred in the box as it springs wider or narrower, so it never moves
     x: (pg.boxW - width) / 2
-    options: ["Style", "Colors", "Wallpaper", "Fonts", "Cursor", "Icons", "Fetch"]
+    options: ["Style", "Colors", "Wallpaper", "Fonts", "Cursor", "Icons", "Fetch", "RGB"]
     current: pg.tabs.indexOf(pg.tab)
     onPicked: i => pg.host.page = pg.tabs[i]
   }
@@ -41,7 +41,7 @@ Item {
     transform: Translate { id: slide }
     y: seg.height + 16
     width: pg.width
-    sourceComponent: ({ style: styleC, colors: colorsC, wallpaper: wallC, fonts: fontsC, cursor: cursorC, icons: iconsC, fetch: fetchC })[pg.tab]
+    sourceComponent: ({ style: styleC, colors: colorsC, wallpaper: wallC, fonts: fontsC, cursor: cursorC, icons: iconsC, fetch: fetchC, rgb: rgbC })[pg.tab]
   }
   Component { id: styleC; PageStyle { host: pg.host } }
   Component { id: colorsC; PageColors { host: pg.host } }
@@ -50,4 +50,5 @@ Item {
   Component { id: cursorC; PageCursor { host: pg.host } }
   Component { id: iconsC; PageIcons { host: pg.host } }
   Component { id: fetchC; PageFetch { host: pg.host } }
+  Component { id: rgbC; PageRgb { host: pg.host } }
 }

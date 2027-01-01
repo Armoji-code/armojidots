@@ -34,6 +34,7 @@ quickshell qmltermwidget kitty fish starship fastfetch toilet stow
 elephant elephant-desktopapplications elephant-calc
 grim slurp wl-clipboard wl-mirror wlsunset jq cava playerctl wireplumber
 brightnessctl libnotify python python-pillow python-numpy imagemagick zenity xdg-utils curl
+polkit-gnome xorg-xrandr
 pavucontrol nemo bluetuith-bin nwg-displays
 adw-gtk-theme bibata-cursor-theme inter-font ttf-roboto ttf-roboto-mono
 ttf-geist ttf-geist-mono ttf-jetbrains-mono-nerd

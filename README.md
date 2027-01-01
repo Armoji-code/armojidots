@@ -106,7 +106,7 @@ The installer sets up SwayFX. The same shell also runs on
 linked for you:
 
 ```sh
-sudo pacman -S mangowm       # or from the AUR
+sudo pacman -S mangowm wlr-randr   # or from the AUR; wlr-randr is for /monitors
 mkdir -p ~/.config/mango
 stow --no-folding mango      # from ~/dotfiles
 ```
@@ -168,12 +168,13 @@ the header shows what Enter will do.
 | `/wifi` | Networks; connect, disconnect, forget, password |
 | `/bluetooth` | Devices; pair, connect, trust, forget, battery |
 | `/monitors` | Mirror / extend, drag to arrange, resolution, refresh, scale, rotation (10 s keep-or-revert) |
-| `/customize` | Style, colors, wallpaper, fonts, cursor, icons and fetch, one tab each |
+| `/customize` | Style, colors, wallpaper, fonts, cursor, icons, fetch and RGB, one tab each |
 | `/style` · `/tone` | Customize › Style: style packs and tone |
 | `/colors` | Customize › Colors: palettes, custom color picker, opacity |
 | `/wallpaper` | Customize › Wallpaper: images from `~/Pictures/Wallpapers` |
 | `/fonts` · `/cursor` · `/icons` | Customize › Fonts (interface, monospace, display), cursor theme and size, icon theme and folder color |
 | `/fetch` | Customize › Fetch: terminal greeting: logo, image or animation (also as ASCII), info lines by drag and drop |
+| `/rgb` | Customize › RGB: case lights (needs `openrgb` and its server running) and a LEOBOG Hi75C Pro keyboard in the wallpaper's colors: effect, speed, brightness, off at night |
 | `/idle` | Idle screen (with or without a password) and screen-off, each on/off with a delay |
 | `/layout` | Bar style and screen edge; drag-to-arrange the bar's buttons |
 | `/power` | Lock, suspend, logout, reboot, shutdown |

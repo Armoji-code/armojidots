@@ -136,7 +136,7 @@ function keys(arg) {
 const COMMANDS = [["/settings", "hub"], ["/wifi", "wifi"], ["/wallpaper", "wallpaper"], ["/audio", "audio"], ["/sound", "audio"],
   ["/bluetooth", "bluetooth"], ["/monitors", "monitors"], ["/displays", "monitors"], ["/style", "style"],
   ["/tone", "style"], ["/colors", "colors"], ["/customize", "customize"], ["/cursor", "cursor"],
-  ["/fonts", "fonts"], ["/icons", "icons"], ["/fetch", "fetch"], ["/idle", "idle"], ["/layout", "layout"],
+  ["/fonts", "fonts"], ["/icons", "icons"], ["/fetch", "fetch"], ["/rgb", "rgb"], ["/idle", "idle"], ["/layout", "layout"],
   ["/power", "power"], ["/keys", "keys"], ["/update", "updates"]]
 // the command a typed head means: exact or by prefix; "/" alone = /settings
 function command(head) {
