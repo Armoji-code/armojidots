@@ -121,7 +121,8 @@ Scope {
         readonly property bool here: root.shown && root.on === modelData.name
         mask: Region { item: win.here ? hit : null }
 
-        property real t: win.here ? 1 : 0
+        property real t: win.here && back.ready ? 1 : 0
+        Backdrop { id: back; screen: modelData; active: win.here || win.t > 0.01 }
         Behavior on t { Spatial {} }
 
         // pointer x in row coordinates, or -1e6 when away (no magnification)
@@ -148,9 +149,15 @@ Scope {
           width: row.width + 2 * Theme.n("dockPadX", 16)
           height: root.shelfH
           radius: Math.min(Theme.n("dockRadius", 999), height / 2)
-          color: Theme.col("dockBg", "bgPop")
+          readonly property color fill: Theme.col("dockBg", "bgPop")
+          color: glass.on ? "transparent" : fill
+          Frost {
+            id: glass
+            of: shelf; tint: shelf.fill; backdrop: back; scr: win.screen
+            sx: shelf.x; sy: shelf.y + (root.top ? 8 : win.screen.height - 8 - win.height)
+          }
           border.width: Theme.edge("dockBorder")
-          border.color: Theme.rim(color, Theme.col("dockBorder", "transparent"))
+          border.color: Theme.rim(fill, Theme.col("dockBorder", "transparent"))
 
           Row {
             id: row

@@ -166,9 +166,11 @@ Scope {
 
       // 0 → 1 open, eased; starts at 0 so the first frame animates in
       property real t: 0
-      Component.onCompleted: t = Qt.binding(() => sp.shown ? 1 : 0)
+      Component.onCompleted: t = Qt.binding(() => sp.shown && back.ready ? 1 : 0)
       Behavior on t { Spatial {} }
       readonly property real fade: Math.max(0, Math.min(1, t * 1.3))
+
+      Backdrop { id: back; screen: win.screen }
 
       MouseArea { anchors.fill: parent; onClicked: sp.close() }   // click outside = close (not while busy)
 
@@ -179,9 +181,11 @@ Scope {
         y: Math.round(parent.height * 0.18)
         width: sp.w; height: sp.searchH
         radius: Math.min(Theme.n("spSearchRadius", 20), height / 2)
-        color: Theme.col("spBg", "bgPop")
+        readonly property color fill: Theme.col("spBg", "bgPop")
+        color: searchGlass.on ? "transparent" : fill
         border.width: Theme.edge("spBorder")
-        border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
+        border.color: Theme.rim(fill, Theme.col("spBorder", "transparent"))
+        Frost { id: searchGlass; of: search; tint: search.fill; backdrop: back; scr: win.screen; sx: search.x; sy: search.y }
         opacity: win.fade
         scale: 0.85 + 0.15 * win.t
         MouseArea { anchors.fill: parent }   // swallow clicks
@@ -264,9 +268,11 @@ Scope {
         Behavior on height { Spatial {} }
         visible: height > 0.5
         radius: Theme.n("spContentRadius", 16)
-        color: Theme.col("spBg", "bgPop")
+        readonly property color fill: Theme.col("spBg", "bgPop")
+        color: panelGlass.on ? "transparent" : fill
         border.width: Theme.edge("spBorder")
-        border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
+        border.color: Theme.rim(fill, Theme.col("spBorder", "transparent"))
+        Frost { id: panelGlass; of: panel; tint: panel.fill; backdrop: back; scr: win.screen; sx: panel.x; sy: panel.y }
         opacity: win.fade
         scale: 0.92 + 0.08 * win.t
         transformOrigin: Item.Top
