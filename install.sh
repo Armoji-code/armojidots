@@ -3,6 +3,7 @@
 #
 #   ./install.sh              install: packages, configs, theme
 #   ./install.sh --name       change the name in the terminal greeting
+#   ./install.sh --fingerprint  finger for the login screen and sudo
 #   ./install.sh --uninstall  unlink the configs, restore what was backed up,
 #                             remove what the installer added (packages stay)
 #
@@ -32,7 +33,7 @@ PACKAGES="swayfx-git swaysome swaybg swayidle swaylock autotiling
 quickshell qmltermwidget kitty fish starship fastfetch toilet stow
 elephant elephant-desktopapplications elephant-calc
 grim slurp wl-clipboard wl-mirror wlsunset jq cava playerctl wireplumber
-brightnessctl libnotify python python-pillow xdg-utils curl
+brightnessctl libnotify python python-pillow python-numpy zenity xdg-utils curl
 pavucontrol nemo bluetuith-bin nwg-displays
 adw-gtk-theme bibata-cursor-theme inter-font ttf-roboto ttf-roboto-mono
 ttf-geist ttf-geist-mono ttf-jetbrains-mono-nerd
@@ -92,6 +93,7 @@ uninstall() {
       dm)      # the display manager that was active before ours
         [ "$NO_SYSTEM" = 1 ] || { sudo systemctl disable sddm 2>/dev/null; sudo systemctl enable "$path"; } ;;
       sddm-on) [ "$NO_SYSTEM" = 1 ] || sudo systemctl disable sddm 2>/dev/null || true ;;
+      fingerprint) [ "$NO_SYSTEM" = 1 ] || sh "$REPO/fingerprint/setup.sh" undo || warn "fingerprint setup not fully undone" ;;
       sddm-theme)   # theme.sh sddm-setup: put SilentSDDM back on its own config
         [ "$NO_SYSTEM" = 1 ] || sudo sh -c '[ -f "$1/metadata.desktop.bak" ] && mv "$1/metadata.desktop.bak" "$1/metadata.desktop"
           rm -f "$1/configs/armoji.conf" "$1/backgrounds/armoji.jpg"; rm -rf /usr/local/share/fonts/armojidots' sh "$path" ;;
@@ -156,17 +158,26 @@ user_setup() {
     "${layouts:-us}" > "$HOME/.config/sway/keyboard.conf"
   record file "$HOME/.config/sway/keyboard.conf"
 
-  # no wallpapers ship with the repo: start on a plain background and a preset
-  # palette; images dropped in ~/Pictures/Wallpapers show up in /wallpaper
+  # copied, not linked: what you add or delete later stays out of the repo
   mkdir -p "$HOME/Pictures/Wallpapers" "$REPO/wallpapers" "$STATE"
+  for f in "$REPO"/extras/Wallpapers/*; do
+    dst="$HOME/Pictures/Wallpapers/$(basename "$f")"
+    [ -e "$dst" ] || { cp "$f" "$dst"; record file "$dst"; }
+  done
+  # start on one of them, with the palette taken from it
   if [ ! -e "$REPO/wallpapers/current" ]; then
-    [ -f "$STATE/theme" ] || echo cobalt > "$STATE/theme"
+    ln -sfn "$HOME/Pictures/Wallpapers/648115.jpg" "$REPO/wallpapers/current"
+    [ -f "$STATE/theme" ] || echo wallpaper > "$STATE/theme"
   fi
 
-  # drop-in folders for fonts / cursors / icons, linked where apps look
+  # drop-in folders for fonts / cursors / icons / fetch images, linked where apps look
   # (theme.sh scan-themes; Spotlight's Customize tabs rescan them)
-  for d in Themes Themes/Fonts Themes/Cursors Themes/Icons; do
+  for d in Themes Themes/Fonts Themes/Cursors Themes/Icons Themes/Fetch; do
     [ -d "$HOME/$d" ] || { mkdir -p "$HOME/$d"; record emptydir "$HOME/$d"; }
+  done
+  for f in "$REPO"/extras/Themes/*/*; do
+    dst="$HOME/Themes/${f#"$REPO"/extras/Themes/}"
+    [ -e "$f" ] && [ ! -e "$dst" ] && { cp -r "$f" "$dst"; record dir "$dst"; }
   done
   mkdir -p "$HOME/.local/share/fonts"
   if [ ! -e "$HOME/.local/share/fonts/Themes" ]; then
@@ -269,7 +280,7 @@ install() {
     • move configs it would replace to $STATE/backup-<date>/
     • link its configs into ~/.config with GNU Stow
     • ask your name (terminal greeting) and keyboard layouts
-    • install its icon theme (wallpapers: your own, in ~/Pictures/Wallpapers)
+    • install its icon theme, wallpapers (~/Pictures/Wallpapers) and cursors (~/Themes)
     • offer SDDM + SilentSDDM as the login screen, matched to your theme
   Undo any time with: ./install.sh --uninstall
 
@@ -297,11 +308,13 @@ EOF
   fi
   login_setup
   say "Installed. Reboot (or log out) and pick \"SwayFX\" (sway) at the login screen."
+  say "Fingerprint reader? Run ./install.sh --fingerprint"
 }
 
 case "${1:-}" in
   --uninstall) uninstall ;;
   --name)      set_name "$(sed -n 's/^NAME=//p' "$CONF" 2>/dev/null)" ;;
+  --fingerprint) record fingerprint -; sh "$REPO/fingerprint/setup.sh" apply ;;
   ""|--install) install ;;
-  *) die "usage: ./install.sh [--name | --uninstall]" ;;
+  *) die "usage: ./install.sh [--name | --fingerprint | --uninstall]" ;;
 esac

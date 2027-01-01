@@ -33,7 +33,8 @@ the lock screen.
   any color. Set the tone (light / heavy / loud) and the surface opacity.
 - **Bar layout:** floating pills, one connected pill or a flat taskbar, on any
   screen edge; drag the buttons around the bar or hide them.
-- **Screensaver:** a pipes.sh-style animation in the current palette after 2 minutes idle.
+- **Idle screen:** screensaver and lock screen in one, a pipes.sh-style animation in the
+  current palette. Any input ends it, or it asks for your password (`/idle`).
 - **Terminal sidebars:** fish (`Win+R`) or Claude Code (`Win+Shift+R`) in a
   glass panel that slides in from any screen edge.
 - **Laptop-aware:** display mirroring or extending, power profiles that follow
@@ -67,8 +68,10 @@ The installer:
 3. links the configs into `~/.config` with [GNU Stow](https://www.gnu.org/software/stow/);
 4. asks for your **name** (shown in the terminal greeting) and your **keyboard
    layouts**;
-5. installs the icon theme (no wallpapers are bundled; add your own to
-   `~/Pictures/Wallpapers`);
+5. installs the icon theme, and copies the wallpapers to
+   `~/Pictures/Wallpapers` and the cursors to `~/Themes` (a drop-in folder:
+   fonts, cursors, icon themes and fetch images put there show up in
+   Customize);
 6. optionally applies two small system tweaks (sudo): the sidebar terminal
    color scheme, and normal CPU priority for the shell under `ananicy-cpp`.
 
@@ -76,6 +79,7 @@ Then log out and choose **SwayFX** in your display manager.
 
 ```sh
 ./install.sh --name        # change the greeting name later
+./install.sh --fingerprint # finger for the login screen and sudo
 ./install.sh --uninstall   # unlink everything and restore your old configs
 ```
 
@@ -119,12 +123,13 @@ the header shows what Enter will do.
 | `/wifi` | Networks; connect, disconnect, forget, password |
 | `/bluetooth` | Devices; pair, connect, trust, forget, battery |
 | `/monitors` | Mirror / extend, drag to arrange, resolution, refresh, scale, rotation (10 s keep-or-revert) |
-| `/customize` | Style, colors, wallpaper, fonts, cursor and icons, one tab each |
+| `/customize` | Style, colors, wallpaper, fonts, cursor, icons and fetch, one tab each |
 | `/style` · `/tone` | Customize › Style: style packs and tone |
 | `/colors` | Customize › Colors: palettes, custom color picker, opacity |
 | `/wallpaper` | Customize › Wallpaper: images from `~/Pictures/Wallpapers` |
 | `/fonts` · `/cursor` · `/icons` | Customize › Fonts (interface, monospace, display), cursor theme and size, icon theme and folder color |
-| `/idle` | Screensaver, auto-lock and screen-off, each on/off with a delay |
+| `/fetch` | Customize › Fetch: terminal greeting: logo, image or animation (also as ASCII), info lines by drag and drop |
+| `/idle` | Idle screen (with or without a password) and screen-off, each on/off with a delay |
 | `/layout` | Bar style and screen edge; drag-to-arrange the bar's buttons |
 | `/power` | Lock, suspend, logout, reboot, shutdown |
 | `/update` | System / AUR / Flatpak / dotfiles updates in a terminal inside the box, or in the background with a notification when done |
@@ -142,7 +147,7 @@ the header shows what Enter will do.
   when you switch style.
 - **Wallpapers:** put images in `~/Pictures/Wallpapers` and pick them with
   `/wallpaper`. The `wallpaper` palette follows the current image. The
-  wallpapers in the screenshots belong to their artists and aren't included.
+  shipped ones are in `extras/Wallpapers` and belong to their artists.
 - **Your own tweaks:** fish aliases and environment go in
   `~/.config/fish/conf.d/local.fish`, keyboard layouts in
   `~/.config/sway/keyboard.conf`, and monitor layouts in
