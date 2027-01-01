@@ -149,7 +149,7 @@ Scope {
           height: root.shelfH
           radius: Math.min(Theme.n("dockRadius", 999), height / 2)
           color: Theme.col("dockBg", "bgPop")
-          border.width: Theme.line("dockBorder")
+          border.width: Theme.edge("dockBorder")
           border.color: Theme.rim(color, Theme.col("dockBorder", "transparent"))
 
           Row {

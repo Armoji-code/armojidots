@@ -13,6 +13,7 @@
   "centerRadius": 999,
   "chipRadius": 7,
   "iconRound": true,
+  "outline": false,
   "border": "#1fffffff",
   "chipBg": "#14ffffff",
   "chipHover": "#24ffffff",

@@ -35,7 +35,7 @@ LazyLoader {
       Behavior on height { enabled: win.t > 0.9; Spatial {} }
       radius: Theme.n("spContentRadius", 16) + 4
       color: Theme.col("spBg", "bgPop")
-      border.width: Theme.line("spBorder")
+      border.width: Theme.edge("spBorder")
       border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
       focus: true
       Keys.onEscapePressed: Notifs.centerOpen = false

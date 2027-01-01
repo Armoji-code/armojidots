@@ -71,7 +71,7 @@ Item {
     radius: Theme.n("sidebarRadius", 16)
     clip: true
     color: Theme.bgPop             // same frosted glass as the other popups
-    border.width: Theme.line("border")
+    border.width: Theme.edge("border")
     border.color: Theme.rim(color, Theme.border)
     HoverHandler {
       onHoveredChanged: if (p.shown) { p.grabbing = hovered; if (hovered) termView.forceActiveFocus() }

@@ -16,6 +16,14 @@ Singleton {
   readonly property color fg: c.fg ?? "#d4d4d4"
   readonly property color muted: c.muted ?? "#8c8c8c"
   readonly property color bg: Qt.alpha(c.bg ?? "#121212", c.bgAlpha ?? 0.55)
+  // blurred wallpaper for the bar's glass, "" = none (frost.sh)
+  readonly property string frost: frostF.text().trim() ? "file://" + dir + "/" + frostF.text().trim() : ""
+  readonly property FileView frostF: FileView { path: t.dir + "/frost"; watchChanges: true; printErrors: false; onFileChanged: reload() }
+  readonly property Process frostP: Process {
+    running: true
+    command: [Quickshell.env("HOME") + "/.config/sway/scripts/frost.sh"]
+    onExited: t.frostF.reload()
+  }
   readonly property color bgPop: Qt.alpha(c.bg ?? "#121212", c.bgPopAlpha ?? 0.58)  // dock/popups
 
   // style token: a color name ("accent", "fg", "muted", "accentDim", "bg",
@@ -35,6 +43,9 @@ Singleton {
   // 1px outline if the pack sets a visible border color for `key`
   // (pack values are strings, so `.a` on them would be undefined)
   function line(key) { const v = s[key]; return v && v !== "transparent" ? 1 : 0 }
+  // the same for whole surfaces (bar, dock, Spotlight, popups): a pack with
+  // "outline": false has none there, only on the controls inside
+  function edge(key) { return s.outline === false ? 0 : line(key) }
   // outline of a see-through surface, laid over its fill: Qt leaves the fill out
   // under a border, so a faint one shows as a separate jagged ring
   function rim(fill, line) { return Qt.tint(fill, line) }

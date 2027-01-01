@@ -180,7 +180,7 @@ Scope {
         width: sp.w; height: sp.searchH
         radius: Math.min(Theme.n("spSearchRadius", 20), height / 2)
         color: Theme.col("spBg", "bgPop")
-        border.width: Theme.line("spBorder")
+        border.width: Theme.edge("spBorder")
         border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
         opacity: win.fade
         scale: 0.85 + 0.15 * win.t
@@ -265,7 +265,7 @@ Scope {
         visible: height > 0.5
         radius: Theme.n("spContentRadius", 16)
         color: Theme.col("spBg", "bgPop")
-        border.width: Theme.line("spBorder")
+        border.width: Theme.edge("spBorder")
         border.color: Theme.rim(color, Theme.col("spBorder", "transparent"))
         opacity: win.fade
         scale: 0.92 + 0.08 * win.t

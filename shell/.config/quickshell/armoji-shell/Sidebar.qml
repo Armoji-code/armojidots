@@ -81,7 +81,7 @@ Scope {
     }
     // usable area = screen minus the bar's reserved strip (Bar.qml: 8px top
     // margin + its height); the real window size takes over once it's full
-    readonly property real barZone: 8 + Theme.chipHeight + 2 * (Theme.groupGap + Theme.line("border")) + 6
+    readonly property real barZone: 8 + Theme.chipHeight + 2 * (Theme.groupGap + Theme.edge("border")) + 6
     readonly property real areaW: sb.anyOpen && width > 1 ? width : screen.width
     readonly property real areaH: sb.anyOpen && height > 1 ? height : screen.height - barZone
 

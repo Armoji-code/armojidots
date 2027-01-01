@@ -66,7 +66,7 @@ Variants {
       height: 46
       radius: Math.min(Theme.n("osdRadius", 999), height / 2)
       color: Theme.col("osdBg", "bg")
-      border.width: Theme.line("osdBorder")
+      border.width: Theme.edge("osdBorder")
       border.color: Theme.rim(color, Theme.col("osdBorder", "transparent"))
 
       Row {

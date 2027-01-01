@@ -33,7 +33,7 @@ PACKAGES="swayfx-git swaysome swaybg swayidle swaylock autotiling
 quickshell qmltermwidget kitty fish starship fastfetch toilet stow
 elephant elephant-desktopapplications elephant-calc
 grim slurp wl-clipboard wl-mirror wlsunset jq cava playerctl wireplumber
-brightnessctl libnotify python python-pillow python-numpy zenity xdg-utils curl
+brightnessctl libnotify python python-pillow python-numpy imagemagick zenity xdg-utils curl
 pavucontrol nemo bluetuith-bin nwg-displays
 adw-gtk-theme bibata-cursor-theme inter-font ttf-roboto ttf-roboto-mono
 ttf-geist ttf-geist-mono ttf-jetbrains-mono-nerd

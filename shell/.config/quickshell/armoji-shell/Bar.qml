@@ -27,11 +27,14 @@ Variants {
     readonly property bool vert: BarConfig.vertical
     readonly property string mode: BarConfig.mode
     readonly property bool flat: mode === "taskbar"
-    readonly property real groupT: Theme.chipHeight + 2 * (Theme.groupGap + Theme.line("border"))
+    readonly property real groupT: Theme.chipHeight + 2 * (Theme.groupGap + Theme.edge("border"))
     // bar thickness (pills keep 6px of slack around the pill, as before)
     readonly property real thick: flat ? groupT + 8 : groupT + 6
     readonly property real edgeGap: flat ? 0 : 8      // from the screen edge
     readonly property real endGap: flat ? 0 : 12      // from the two ends
+    // where the window is on the screen (for the pills' glass)
+    readonly property real wx: !vert ? endGap : edge === "left" ? edgeGap : scr.width - edgeGap - width
+    readonly property real wy: vert ? endGap : edge === "top" ? edgeGap : scr.height - edgeGap - height
     // edit mode: the window grows by the tray strip; windows don't move
     readonly property real strip: !BarConfig.editing ? 0 : vert ? 190 : 64
 
@@ -65,7 +68,9 @@ Variants {
 
         // one-pill / taskbar background
         Rectangle {
+          id: slab
           visible: bar.mode !== "pills"
+          Frost { id: slabGlass; of: slab; tint: slab.fill; scr: bar.scr; sx: bar.wx + body.x + slab.x; sy: bar.wy + body.y + slab.y }
           anchors.centerIn: parent
           width: bar.flat || bar.vert ? parent.width - (bar.flat ? 0 : 6) : parent.width
           height: bar.flat || !bar.vert ? parent.height - (bar.flat ? 0 : 6) : parent.height
@@ -81,9 +86,10 @@ Variants {
           topRightRadius: bar.vert ? startR : endR2
           bottomLeftRadius: bar.vert ? endR2 : startR
           bottomRightRadius: endR2
-          color: bar.flat ? Qt.alpha(Theme.c.bg ?? "#121212", Math.max(0.85, Theme.c.bgAlpha ?? 0.55)) : Theme.bg
-          border.width: bar.flat ? 0 : Theme.line("border")
-          border.color: Theme.rim(color, Theme.border)
+          readonly property color fill: bar.flat ? Qt.alpha(Theme.c.bg ?? "#121212", Math.max(0.85, Theme.c.bgAlpha ?? 0.55)) : Theme.bg
+          color: slabGlass.on ? "transparent" : fill
+          border.width: bar.flat ? 0 : Theme.edge("border")
+          border.color: Theme.rim(fill, Theme.border)
           // taskbar: one hairline on the side facing the windows
           Rectangle {
             visible: bar.flat
@@ -98,10 +104,11 @@ Variants {
         // zones: start / middle / end along the bar
         // one pill: zones sit inside its outline, so the gap to the outline
         // is the same at the ends as above and below the chips
-        readonly property real inset: bar.mode === "pills" ? 0 : bar.flat ? 8 : Theme.line("border")
+        readonly property real inset: bar.mode === "pills" ? 0 : bar.flat ? 8 : Theme.edge("border")
         Group {
           id: gLeft
           zone: "left"; output: bar.scr.name; plain: bar.mode !== "pills"; editor: editor
+          scr: bar.scr; sx: bar.wx + body.x + x; sy: bar.wy + body.y + y
           visible: !empty || BarConfig.editing
           x: bar.vert ? (body.width - width) / 2 : body.inset
           y: bar.vert ? body.inset : (body.height - height) / 2
@@ -109,6 +116,7 @@ Variants {
         Group {
           id: gCenter
           zone: "center"; output: bar.scr.name; plain: bar.mode !== "pills"; editor: editor
+          scr: bar.scr; sx: bar.wx + body.x + x; sy: bar.wy + body.y + y
           visible: !empty || BarConfig.editing
           // centred, unless that overlaps an end zone: then pushed away from
           // it (a gap off the end zone); with no room either side, start wins
@@ -124,6 +132,7 @@ Variants {
         Group {
           id: gRight
           zone: "right"; output: bar.scr.name; plain: bar.mode !== "pills"; editor: editor
+          scr: bar.scr; sx: bar.wx + body.x + x; sy: bar.wy + body.y + y
           visible: !empty || BarConfig.editing
           x: bar.vert ? (body.width - width) / 2 : body.width - width - body.inset
           y: bar.vert ? body.height - height - body.inset : (body.height - height) / 2

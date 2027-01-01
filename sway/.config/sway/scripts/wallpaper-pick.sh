@@ -9,6 +9,7 @@ pick="$1"
 
 mkdir -p "$(dirname "$LINK")"
 ln -sf "$pick" "$LINK"
+"$HOME/.config/sway/scripts/frost.sh" &   # the bar's glass
 pkill -x swaybg
 setsid -f swaybg -i "$LINK" -m fill >/dev/null 2>&1
 

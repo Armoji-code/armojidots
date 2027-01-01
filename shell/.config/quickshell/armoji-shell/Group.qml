@@ -10,6 +10,9 @@ Rectangle {
   required property string zone
   required property string output
   property bool plain: false
+  property real sx: 0                // position on the screen, for the glass
+  property real sy: 0
+  property var scr
   property var editor: null
   readonly property bool vert: BarConfig.vertical
   readonly property real gap: Theme.groupGap
@@ -38,9 +41,12 @@ Rectangle {
   topRightRadius: vert ? topLeftRadius : outer(ends[1])
   bottomLeftRadius: vert ? outer(ends[1]) : topLeftRadius
   bottomRightRadius: vert ? bottomLeftRadius : topRightRadius
-  color: plain ? "transparent" : Theme.bg
-  border.width: plain ? 0 : Theme.line("border")
-  border.color: Theme.rim(color, Theme.border)
+  readonly property color fill: plain ? "transparent" : Theme.bg
+  color: glass.on ? "transparent" : fill
+  border.width: plain ? 0 : Theme.edge("border")
+  border.color: Theme.rim(fill, Theme.border)
+
+  Frost { id: glass; of: g; tint: g.fill; sx: g.sx; sy: g.sy; scr: g.scr }
 
   Rectangle {   // empty zone while editing: a dashed-looking drop slot
     visible: BarConfig.editing && g.empty

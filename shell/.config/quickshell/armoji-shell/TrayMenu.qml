@@ -45,7 +45,7 @@ PopupWindow {
     height: Math.min(col.implicitHeight + 12, pw.height - 8)
     radius: rowR > 0 ? rowR + 6 : 0
     color: Qt.alpha(Theme.c.bg ?? "#121212", 0.96)
-    border.width: 1
+    border.width: Theme.n("outline", true) ? 1 : 0
     border.color: Theme.rim(color, Theme.line("spBorder") ? Theme.col("spBorder", "transparent") : Theme.chipHover)
 
     Flickable {   // long menus scroll
